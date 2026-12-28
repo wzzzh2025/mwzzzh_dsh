@@ -29,6 +29,8 @@ const CORPUS = { search: 1_000, fork: 1_000, list: 3_000 } as const
 const FILE_LIMIT_MS = 300_000
 /** Per-child deadline: an endpoint slower than its budget still reports a measurement instead of a kill. */
 const WORKER_TIMEOUT_MS = FILE_LIMIT_MS
+/** Fixed old-space capacity makes fork RSS comparable across hosted V8 heap defaults. */
+const FORK_HEAP_LIMIT_MB = 512
 /** Fresh processes per list and fork-strata scenario; the median enforces each budget. */
 const ATTEMPTS = { list: 3, fork: 3 } as const
 /** Concurrent anchor-preparation processes; standard hosted runners have two CPUs. */
@@ -46,8 +48,10 @@ const RECORDED_CI_MS = {
   listBoot: 2_317.8,
   listFirst: 3_228.7,
   listRepeat: 2_636.4,
-  searchFirst: 144_359,
-  searchRepeat: 3_426.3,
+  // Highest of five hosted CI samples; the reports do not record the runner model.
+  searchFirst: 256.7,
+  searchComplete: 36_400,
+  searchRepeat: 27.3,
   forkStratumMedian: 95.5,
   forkP99: 1_066.2,
   forkLongest: 20_326.7,
@@ -57,17 +61,18 @@ const EXPECTED_CI_MS = {
   listBoot: 2_400,
   listFirst: 3_300,
   listRepeat: 2_700,
-  searchFirst: 145_000,
-  searchRepeat: 3_500,
+  searchFirst: 300,
+  searchComplete: 37_000,
+  searchRepeat: 60,
   forkStratumMedian: 100,
   forkP99: 1_100,
   forkLongest: 20_400,
 } as const satisfies Record<keyof typeof RECORDED_CI_MS, number>
-/** Higher recorded peak RSS of the two runner models; memory takes headroom but no time scale. */
-const RECORDED_CI_PEAK_RSS_MB = { list: 742.7, search: 1_197.8, fork: 745.1 } as const
+/** Higher recorded peak RSS of the two runner models (search: highest of five samples); memory takes headroom but no time scale. */
+const RECORDED_CI_PEAK_RSS_MB = { list: 742.7, search: 619.2, fork: 745.1 } as const
 const EXPECTED_CI_PEAK_RSS_MB = {
   list: 750,
-  search: 1_200,
+  search: 650,
   fork: 750,
 } as const satisfies Record<keyof typeof RECORDED_CI_PEAK_RSS_MB, number>
 
@@ -79,8 +84,8 @@ const CASES: Readonly<Record<CorpusName, BenchmarkCase>> = {
   },
   search: {
     id: 'session-corpus/search',
-    measures: `First session.search, which builds the content index over ${CORPUS.search.toLocaleString('en-US')} Sessions, then a second query.`,
-    affects: 'Searching Session content in deployments that enable search; shipped profiles disable it.',
+    measures: `First session.searchStream over ${CORPUS.search.toLocaleString('en-US')} unindexed JSONL Sessions, the background build until a search covers them all, then a second query.`,
+    affects: 'Sidebar and model Session content search.',
   },
   fork: {
     id: 'session-corpus/fork',
@@ -119,7 +124,10 @@ function serialDeadline(workers: number): number {
 }
 
 async function run<Report extends SessionCorpusReport>(args: readonly string[]): Promise<Report> {
-  const outcome = await runBuiltBenchmarkWorker<Report>({ worker: WORKER, args, timeoutMs: WORKER_TIMEOUT_MS, exposeGc: true })
+  const outcome = await runBuiltBenchmarkWorker<Report>({
+    worker: WORKER, args, timeoutMs: WORKER_TIMEOUT_MS, exposeGc: true,
+    ...(args[1] === 'fork' ? { heapLimitMb: FORK_HEAP_LIMIT_MB } : {}),
+  })
   if (outcome.report === undefined) {
     const stderr = outcome.stderr.trim().split('\n').slice(-20).join('\n')
     throw new Error(`session-corpus worker ${args[1] ?? ''} failed: exit=${String(outcome.exitCode)}, `
@@ -196,7 +204,7 @@ describe('Session corpus workload', () => {
       ...(Object.keys(EXPECTED_CI_PEAK_RSS_MB) as (keyof typeof EXPECTED_CI_PEAK_RSS_MB)[])
         .map(key => [RECORDED_CI_PEAK_RSS_MB[key], EXPECTED_CI_PEAK_RSS_MB[key]] as const),
     ]
-    expect(endpoints).toHaveLength(11)
+    expect(endpoints).toHaveLength(12)
     for (const [recorded, expected] of endpoints) {
       expect(recorded).toBeLessThanOrEqual(expected)
       expectWithinBudget(recorded, budget(expected))
@@ -268,6 +276,7 @@ describe('Session corpus operations', () => {
   it(`searches ${String(CORPUS.search)} Sessions with a cold and then a built content index`, async () => {
     const budgets = {
       firstMs: budget(EXPECTED_CI_MS.searchFirst),
+      completeMs: budget(EXPECTED_CI_MS.searchComplete),
       repeatMs: budget(EXPECTED_CI_MS.searchRepeat),
       peakRssMb: budget(EXPECTED_CI_PEAK_RSS_MB.search),
     }
@@ -276,10 +285,12 @@ describe('Session corpus operations', () => {
     console.log(JSON.stringify({ benchmark: 'session-corpus/search', report, budgets, environment: environment() }))
     recordTimings(CASES.search, {
       firstMs: { ms: report.firstMs, cpuMs: report.cpu.firstMs },
+      completeMs: { ms: report.completeMs, cpuMs: report.cpu.completeMs },
       repeatMs: { ms: report.repeatMs, cpuMs: report.cpu.repeatMs },
-    }, { firstMs: budgets.firstMs, repeatMs: budgets.repeatMs })
+    }, { firstMs: budgets.firstMs, completeMs: budgets.completeMs, repeatMs: budgets.repeatMs })
     recordPeakMemory(CASES.search, { peakRssMb: report.memory.peakRssMb })
     expectWithinBudget(report.firstMs, budgets.firstMs)
+    expectWithinBudget(report.completeMs, budgets.completeMs)
     expectWithinBudget(report.repeatMs, budgets.repeatMs)
     expectWithinBudget(report.memory.peakRssMb, budgets.peakRssMb)
   }, serialDeadline(1))

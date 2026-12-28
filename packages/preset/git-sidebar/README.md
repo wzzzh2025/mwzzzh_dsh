@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Host routes under `/_git` for `git status`, `git diff`, and `git commit`. Each handler asks `connection.requestRejection` first. Commands never set `user.name` or `user.email`. The cwd must be a directory inside a git repository.
+Only an authenticated owner can call the `/_git` routes for `git status`, `git diff`, and `git commit`. The working directory must be inside a Git repository. Commands never set `user.name` or `user.email`.
 
 ## Table of Contents
 

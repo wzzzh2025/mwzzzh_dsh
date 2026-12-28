@@ -1,5 +1,5 @@
 ---
-description: "General Settings switch for the memory-protocol prompt section."
+description: "General settings for goal anchoring and recovery after compaction."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A General Settings row that writes `enabled` on the Host `memory-protocol` namespace. Turning the switch off drops the `local:memory-protocol` prompt section; the `memory/` files on disk are never touched. The row registers only while the Host serves that namespace.
+The Web profile enables goal anchoring through the Host memory-protocol plugin. Its separate project memory instructions are disabled by default.
 
 ## Table of Contents
 
@@ -20,11 +20,11 @@ A General Settings row that writes `enabled` on the Host `memory-protocol` names
 <a id="use-this-package"></a>
 ## Use this package
 
-Open Settings → General. The row is a `settings.general.item` contribution (`id: memory-protocol`, `order: 18`). It uses the same `configForms` write path as other General switches.
+Open Settings → General → Goal anchoring. Choose full skill loading, recovery after compaction, frequent reminders or open exploration. The Host reads `$DSH_HOME/skills/goal-anchor/SKILL.md` and uses compact rules if the file is missing or invalid.
 
 ## Model Experience
 
-When **on**, every later request includes the `local:memory-protocol` section (order 400) telling the agent to read `memory/` before acting, if that directory exists. When **off**, the section is absent.
+When enabled, `local:goal-anchor` supplies the task rules and `local:goal-check` adds reminders about the active goal and constraints. The timeline can submit corrections to the current session. Disabling anchoring omits both sections. Anchoring does not resume stopped tasks.
 
 #### KV Cache effect
 

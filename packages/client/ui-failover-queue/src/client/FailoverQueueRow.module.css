@@ -34,7 +34,7 @@
 
 .textarea {
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--dsw-radius-sm);
   padding: 6px 8px;
   background: transparent;
   color: inherit;
@@ -42,4 +42,45 @@
   font-family: var(--ds-font-family-code);
   font-size: 12px;
   resize: vertical;
+}
+
+.toggle, .grid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.toggle {
+  justify-content: space-between;
+}
+
+.grid > * {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.grid input, .grid select, .group button {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.group, .group button {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.group button:enabled, .group summary {
+  cursor: pointer;
+}
+
+.group button:disabled {
+  opacity: 0.5;
 }

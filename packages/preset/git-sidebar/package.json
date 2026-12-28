@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-git-sidebar",
   "description": "Host git status/diff/commit routes for the right-sidebar Git tab",
-  "version": "0.2.1-rc.2",
+  "version": "0.4.0-rc.1",
   "private": true,
   "type": "module",
   "main": "lib/index.js",

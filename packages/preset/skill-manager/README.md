@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This host plugin scans the same skill roots the runtime provider uses and reports every candidate that would load, every candidate that would be skipped, and why. It also parks, restores, creates, imports, and moves skill bundles into a recoverable trash under `$DSH_HOME/skills-manager/trash`. Routes live under `/_skill-manager` so they do not collide with `client-connection`'s `/api` fence; each handler still asks that fence to reject an unauthenticated or cross-site caller first.
+This host plugin scans skill roots and reports which candidates load or get skipped and why. It can disable, restore, create, import, or move skill bundles into recoverable trash under `$DSH_HOME/skills-manager/trash`. Only an authenticated owner can call the `/_skill-manager` routes.
 
 ## Table of Contents
 

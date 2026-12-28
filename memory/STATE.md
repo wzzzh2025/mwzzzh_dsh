@@ -1,31 +1,22 @@
-# mwzzzh dsh — STATE(主索引 + 调度看板)
+# mwzzzh dsh — 项目状态
 
-> 读我第一(体系/派发协议见 `README.md`)。**覆盖重写不追加**,~80 行上限。
+## 当前版本
 
-## 目标 + 判据
-- **最高目标:把官方 DSH 变成自己可控、可长期演进的 harness**——保留官方最新能力,叠加自研增强。
-- 仓库=`D:\anzhuonixiang\tools\dsh`(fork 自 `deepseek-ai/deepseek-harness`,推送 `wzzzh2025/mwzzzh_dsh`)。
-- 基线=`0.2.1-rc.2`(commit `687f282e`)。`origin`=自己 fork,`upstream`=官方。
-- 工具链:Node 22 + `npx pnpm@11.28.5`(全局 pnpm 装不进 `D:\exe\node\node_global`,ACL 只读)。构建 `pnpm run build`,启动 `node --import tsx/esm apps/cli/src/bin.ts web --port <p>`。
+- [实测] 独立工作树基于官方候选版 `dsh-v0.4.0-rc.1`（`a27af8b2726e`），分支 `upgrade/mwzzzh-0.4.0-rc.1`。日常启动和隔离目录见 `ENV.md`。
+- [实测] Web 组合加载 4 个服务端包和 7 个客户端包。目标锚定默认开启，旧记忆协议和模型故障转移默认关闭。
+- [实测] 2026-12-27，完整构建 12 项、类型检查 5 项、定向测试 33 个文件 440 项全部通过。Windows Computer Use 辅助程序与动画已编译，未做桌面控制实测。
+- [实测] `apps/web/tests/local-plugins.e2e.ts` 用模拟模型、合成会话、临时工作区和 Chrome 通过回归。另用启动脚本的命令加 `--no-open` 验证 3102 端口，登录后首页 HTTP 200，随后关闭测试进程。
+- [实测] 扩展界面测试首轮运行 930 个文件，913 个通过。修正品牌快照、菜单顺序、模型目录模拟响应和新版样式后，复测 17 个初次失败文件及侧栏快照，188 项通过。剩余 1 项在 Windows 上创建文件符号链接时返回 EPERM，见 `packages/client/ui-deliverables/tests/present-open.host.spec.ts:161`。未更改系统权限或跳过该测试。
+- [实测] 本机 `mcpManager.list()` 显示 4 个服务已连接，4 个按需目录共 102 项。`/_skill-manager/scan` 与文件系统提供方均识别原有 4 个技能和 8 个 MobileRE 技能。没有对真实样本执行工具调用。
 
-## NOW(此刻)
-- [实测] P2 五项已挂进 3099:`__DSH_BOOT__` 含时间轴/仪表盘/failover/Git/技能管理;`/_git/status` 与 `/_skill-manager/trash` 已挂(未带 cookie 为 401)。
-- [待验] 打开 http://127.0.0.1:3099/?token=xLwe15AGeg5QNrNsW7-5nsBXU4FCYR_TunMpjSMuUHE 点一次:技能回收站、时间轴跳转、`/context`、故障转移开关、右侧栏 Git。
-- 下一步:你点一次确认 UI;P0 仍是芯片/记忆开关;然后 pre-commit `mem.py lint`。
+## 调度看板
 
-## 调度看板(track 注册表)
-| Track | 阶段 | 状态 | 优先级 | Owner | 依赖 | 摘要 | 指针 |
-|---|---|---|---|---|---|---|---|
-| skill-manager | M1 | active | P1 | — | — | 回收站已接,待 3099 点一次 | `tracks/skill-manager` |
-| composer-context | M1 | active | P0 | — | — | 芯片已加载,待点一次 | `tracks/composer-context` |
-| memory-protocol | M1 | active | P1 | — | — | Settings 开关已接线,待点一次 | `tracks/memory-protocol` |
-| xfdsh-port | M3 | active | P2 | — | — | 时间轴/仪表盘/failover/Git 已挂载 | `tracks/xfdsh-port` |
-| upstream-sync | M0 | paused | P2 | — | — | 跟随 upstream 合并策略 | `tracks/upstream-sync` |
+| Track | 状态 | 证据与焦点 |
+|---|---|---|
+| [upstream-sync](tracks/upstream-sync/STATE.md) | active | 0.4.0-rc.1 本地移植与回退位置 |
+| [skill-manager](tracks/skill-manager/STATE.md) | active | 技能扫描和新建入口 |
+| [composer-context](tracks/composer-context/STATE.md) | verified | 128K → 256K 写入并回显 |
+| [memory-protocol](tracks/memory-protocol/STATE.md) | active | 目标锚定复用插件入口，旧记忆协议保持关闭 |
+| [xfdsh-port](tracks/xfdsh-port/STATE.md) | active | 时间轴、仪表盘、后备队列、Git 状态 |
 
-> 全部待办 → `BACKLOG.md`;阶段验收 → `ROADMAP.md`;派发新 track/sub-track → `README.md` 调度协议。
-
-## 边界 / 已知不可做
-- **不改 DSH 核心行为**:自研一律走独立包 + preset,避免 `git pull upstream` 冲突。
-- **剔除 `plugin-updater`**(自更新会从网络拉代码替换自身,且会覆盖我们的修改)。其余 xfdsh 功能可搬。
-- `packages/` 下官方代码改动要最小化,优先用 patch/preset 层。
-- 全局 npm 安装受 ACL 限制,一律用 `npx` 或用户级 prefix。
+构建与运行见 `ENV.md`，待办见 `BACKLOG.md`，阶段目标见 `ROADMAP.md`，历史决定及其适用版本见 `DECISIONS.md`。本地功能优先独立包，不引入 `plugin-updater`。

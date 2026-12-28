@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-session-timeline/README.md
 /:
-  en: ec054121e538433a
-  zh: 541b0765c3b99552
+  en: c6b53ad2ef9b46b4
+  zh: 7123003184cfbd95
 /deepseek-ai-dsh-client-ui-session-timeline:
   en: 24fe92d17792c032
   zh: a4fc6397606eb066
 /deepseek-ai-dsh-client-ui-session-timeline/summary:
-  en: 46c9b83878d95614
-  zh: 6e9ee982b21f6126
+  en: 442dfa85d46c954b
+  zh: 5da35b42af812bbd
 /deepseek-ai-dsh-client-ui-session-timeline/table-of-contents:
   en: af856ba79fe31b8e
   zh: 060591b18cd6e6b7
@@ -18,11 +18,11 @@
   en: f9b21aaa3201dece
   zh: f9bfeacbfa1c80bf
 /deepseek-ai-dsh-client-ui-session-timeline/model-experience:
-  en: 62576e1af3035bbb
-  zh: f4df096654b13e26
+  en: 08ea79cb44d0846b
+  zh: 3b851baa9b44eac8
 /deepseek-ai-dsh-client-ui-session-timeline/model-experience/kv-cache-effect:
-  en: ca75c51c89c2c9b0
-  zh: 564170e4c5d85c71
+  en: 47db556b044ef0ec
+  zh: 42389987b7d31b36
 /deepseek-ai-dsh-client-ui-session-timeline/known-limitations-and-deferred-work:
-  en: 9dde252171f5b2a8
-  zh: 6abd0afe7574c9d9
+  en: 9de13be69b6c51d5
+  zh: c842c9730410457f

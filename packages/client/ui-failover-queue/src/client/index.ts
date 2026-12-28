@@ -17,7 +17,7 @@ export type { FailoverQueueRowInjected, FailoverQueueRowProps } from './Failover
 export type { FailoverQueueSettings } from './types.ts'
 export type { FailoverQueueLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Failover-queue General row copy. */
     'settings.failoverQueue': FailoverQueueLocaleKey
@@ -40,8 +40,14 @@ export const inject = ['slots', 'locale', 'configForms']
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-failover-queue: dictionaries')
   const form = ctx.configForms.get<FailoverQueueSettings>(FAILOVER_NS)
+  const models = ctx.configForms.get<{
+    providers?: Record<string, { models?: { id: string }[] }>
+  }>('llm-pi-ai')
   const face = (): FailoverQueueRowInjected => ({
     hooks: { failoverQueue: form },
+    available: () => Object.entries(models.getSnapshot().value?.providers ?? {})
+      .flatMap(([provider, data]) => (data.models ?? []).map(model => provider + '/' + model.id)),
+    setOption: (field, value) => form.set(field, value),
     setEnabled: async (enabled) => {
       const ok = await form.set('enabled', enabled)
       if (!ok) throw new Error('settings write refused')

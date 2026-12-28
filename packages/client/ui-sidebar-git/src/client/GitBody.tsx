@@ -1,8 +1,8 @@
 /** Git tab body: status list, one-file diff, and a selected-path commit. */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Button, PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { GitStatusEntry, GitTabInjected } from './types.ts'
 import css from './GitBody.module.css'
 

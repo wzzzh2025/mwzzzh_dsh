@@ -1,8 +1,7 @@
 /**
  * Git sidebar, host half: status / diff / commit over `/_git`.
  *
- * Routes are not under `/api` (that prefix belongs to `client-connection`).
- * Each handler still calls `connection.requestRejection` first. Commands never
+ * Routes require an authenticated owner. Commands never
  * set `user.name` / `user.email`.
  * @module @deepseek-ai/dsh-git-sidebar
  */
@@ -23,18 +22,8 @@ export type { GitRunResult, GitRunner, GitSpawner, GitStatusEntry } from './git.
 /** Cordis plugin name. */
 export const name = 'git-sidebar'
 
-/** The web server this row serves from, plus the browser-trust fence. */
-export const inject = ['webServer', 'connection']
-
-/** Trust surface consumed here; the browser-side connection package owns the full type. */
-interface GitSidebarConnection {
-  requestRejection(request: { readonly headers: IncomingMessage['headers'] }): 401 | 403 | undefined
-}
-
-/** The composition's connection service (typed locally: its package is a Client face). */
-function connectionOf(ctx: Context): GitSidebarConnection {
-  return Reflect.get(ctx, 'connection') as GitSidebarConnection
-}
+/** The web server authenticates requests before dispatch. */
+export const inject = ['webServer']
 
 /** Plugin config. */
 export interface Config {
@@ -109,11 +98,10 @@ export function apply(ctx: Context, config: Config = {}, run?: GitRunner): void 
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${prefix}${suffix}`,
-      handler: async (req: IncomingMessage, res: ServerResponse) => {
-        const rejection = connectionOf(ctx).requestRejection(req)
-        if (rejection !== undefined) {
-          res.statusCode = rejection
-          res.end()
+      auth: 'required',
+      handler: async (req, res, peer) => {
+        if (peer?.principal.kind !== 'owner') {
+          sendJson(res, 403, { error: 'Owner access required' })
           return
         }
         if ((req.method ?? 'GET') !== method) {

@@ -1,5 +1,7 @@
 /**
- * Opt-in memory protocol as a composable prompt section.
+ * Independent prompt switches for the local goal anchor and project memory.
+ * The session projection supplies advisory progress and delivery checks.
+ * The native Goal driver retains control over scheduling and completion.
  *
  * A project that keeps its progress truth in `memory/` needs every session to
  * read that directory before acting. `AGENTS.md` covers this when the file is
@@ -20,7 +22,9 @@
  * @module @deepseek-ai/dsh-memory-protocol
  */
 
-import type { Context } from '@deepseek-ai/cordis'
+import { installAnchor } from './anchor.ts'
+import type { Context, Volatile } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/cordis-plugin-loader'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-settings'
@@ -29,7 +33,7 @@ import type {} from '@deepseek-ai/dsh-settings'
 export const name = 'memory-protocol'
 
 /** The prompt registry this row contributes to. */
-export const inject = ['systemPrompt']
+export const inject = ['systemPrompt', 'sessionProjections']
 
 /**
  * Section name. Namespaced so it never collides with a first-party section, and
@@ -47,13 +51,23 @@ export const MEMORY_PROTOCOL_ORDER = 400
 /** Default protocol text: conditional on the workspace having `memory/`. */
 export const DEFAULT_PROTOCOL = 'This project may keep its progress truth in a `memory/` directory. If the project root contains `memory/README.md`, treat that directory as authoritative for progress before acting: read `memory/README.md`, then `memory/STATE.md` (the scheduling board), then the `memory/tracks/<track>/STATE.md` for whichever track you pick. Before changing source code, state what you will change, why, and the impact, then wait for confirmation. Write conclusions back into `memory/` only: rewrite STATE/BACKLOG/ROADMAP, append to DECISIONS, and tag every claim as [实测] (with a file:line or commit pointer), [结论] (a durable decision), or [待验] (an unverified guess, which must never reach DECISIONS). If the project has no `memory/` directory, ignore this paragraph.'
 
-/** Plugin config: whether the section is contributed at all, and its text. */
+/** Configure goal reminders separately from the optional project memory text. */
 export interface Config {
+  /** Include goal instructions and session reminders. Turning this off suppresses both without changing native Goal state. */
+  goalAnchor: Volatile<boolean>
+  /** Prefer the full local skill even for short requests. Invalid or missing skill content uses the compact instructions. */
+  anchorFull: Volatile<boolean>
+  /** Use four steps per ordinary calibration round instead of ten. The progress checks keep their independent thresholds. */
+  anchorFrequent: Volatile<boolean>
+  /** Allow a compaction summary to trigger a reminder before the next completed step. Other triggers remain active. */
+  anchorRestore: Volatile<boolean>
+  /** Include an instruction to explore multiple paths before returning to the requested deliverable. */
+  anchorExplore: Volatile<boolean>
   /**
    * Contribute the protocol section. `false` drops it, leaving the workspace
    * files untouched — the switch Settings uses to opt out.
    */
-  enabled?: boolean
+  enabled: Volatile<boolean>
   /**
    * Replacement protocol prose. Omitted uses {@link DEFAULT_PROTOCOL}; empty
    * string behaves like `enabled: false` at render time.
@@ -67,36 +81,47 @@ export interface Config {
 }
 
 /** Runtime schema for the memory-protocol row. */
-export const Config: z<Config> = z.object({
-  enabled: z.boolean().default(true),
+export const Config = z.object({
+  goalAnchor: z.boolean().default(true).volatile(),
+  anchorFull: z.boolean().default(true).volatile(),
+  anchorFrequent: z.boolean().default(false).volatile(),
+  anchorRestore: z.boolean().default(true).volatile(),
+  anchorExplore: z.boolean().default(false).volatile(),
+  enabled: z.boolean().default(true).volatile(),
   text: z.string(),
   order: z.number(),
 })
 
 /**
- * Register the memory-protocol section for the mounting context's scope.
- * @param ctx - a host or agent-scope context that carries the prompt registry.
- * @param config - the enable switch, replacement text, and order override.
+ * Register the session anchor and the independent project memory section.
+ * @param ctx - mounting context with the prompt and session projection registries.
+ * @param config - independent instruction switches, replacement memory text and its order.
  */
-export function apply(ctx: Context, config: Config = {}): void {
+export async function apply(ctx: Context, config: Config): Promise<void> {
+  await installAnchor(ctx, config)
   ctx.inject(['settings'], (child) => {
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber), 'memory-protocol.settings')
   })
-  if ((config.enabled ?? true) === false) return
-
   const text = config.text ?? DEFAULT_PROTOCOL
   if (text.trim().length === 0) return
 
-  ctx.effect(
-    () =>
-      ctx.systemPrompt.section({
-        name: MEMORY_PROTOCOL_SECTION,
-        order: config.order ?? MEMORY_PROTOCOL_ORDER,
-        text,
-        // The protocol talks about `{{…}}`-free prose, but a project path could
-        // contain braces; keep the text literal so nothing is interpolated away.
-        interpolate: false,
-      }),
-    'memory-protocol.section()',
-  )
+  ctx.effect(() => {
+    let remove: (() => void) | undefined
+    const sync = (): void => {
+      if (config.enabled.get()) {
+        remove ??= ctx.systemPrompt.section({
+          name: MEMORY_PROTOCOL_SECTION,
+          order: config.order ?? MEMORY_PROTOCOL_ORDER,
+          text,
+          interpolate: false,
+        })
+      } else {
+        remove?.()
+        remove = undefined
+      }
+    }
+    sync()
+    const stop = ctx.on('loader/volatile-update', sync)
+    return () => { stop(); remove?.() }
+  }, 'memory-protocol.section()')
 }

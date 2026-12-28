@@ -1,62 +1,95 @@
-/**
- * Failover queue parsing and the failure codes that advance it.
- * @module @deepseek-ai/dsh-failover-queue/queue
- */
-
-/** One fallback route. */
+/** Ordered, explicitly authorized provider/model routes. */
 export interface QueueEntry {
   provider: string
   model: string
+  /** Exact primary provider/model. Omission keeps the original global rule. */
+  source?: string
 }
 
-/** Transient failures that should leave the current route. */
+/** Failures for which the request can move to a different route. */
 export const FAILOVER_CODES: readonly string[] = ['RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT']
 
-/**
- * Drop empty provider/model rows.
- * @param raw - configured queue.
- * @returns usable entries in order.
+/** Test a normalized provider error.
+ * @param code - adapter failure code.
+ * @returns whether a transient failure occurred.
  */
-export function parseQueue(raw: readonly QueueEntry[]): QueueEntry[] {
-  return raw
-    .map(entry => ({ provider: entry.provider.trim(), model: entry.model.trim() }))
-    .filter(entry => entry.provider.length > 0 && entry.model.length > 0)
+export function isFailoverCode(code: string): boolean {
+  return FAILOVER_CODES.includes(code)
 }
 
-/**
- * Parse a Settings textarea of `provider/model` lines.
- * @param text - one entry per line; the first slash splits provider from model.
- * @returns usable entries in order.
+/** Trim route names without widening an invalid group into a global rule.
+ * @param raw - saved routes.
+ * @returns valid rules in user order.
+ */
+export function parseQueue(raw: readonly QueueEntry[]): QueueEntry[] {
+  return raw.flatMap(({ provider, model, source }) => {
+    const route = { provider: provider.trim(), model: model.trim() }
+    if (!route.provider || !route.model) return []
+    if (source === undefined) return [route]
+    const key = source.trim()
+    return valid(key) ? [{ ...route, source: key }] : []
+  })
+}
+
+function valid(value: string): boolean {
+  const slash = value.indexOf('/')
+  return slash > 0 && slash < value.length - 1 && !/\s|->/.test(value)
+}
+
+/** Parse global destinations and explicit source -> destination groups.
+ * @param text - one rule per line, with optional model path segments.
+ * @returns syntactically valid routes.
  */
 export function parseQueueText(text: string): QueueEntry[] {
   const entries: QueueEntry[] = []
   for (const line of text.split('\n')) {
-    const trimmed = line.trim()
-    if (trimmed.length === 0) continue
-    const slash = trimmed.indexOf('/')
-    if (slash <= 0 || slash === trimmed.length - 1) continue
+    const parts = line.split('->').map(value => value.trim())
+    const dest = parts.at(-1)
+    if (parts.length > 2 || !dest || !valid(dest)) continue
+    const source = parts.length === 2 ? parts[0] : undefined
+    if (source !== undefined && !valid(source)) continue
+    const slash = dest.indexOf('/')
     entries.push({
-      provider: trimmed.slice(0, slash).trim(),
-      model: trimmed.slice(slash + 1).trim(),
+      provider: dest.slice(0, slash), model: dest.slice(slash + 1),
+      ...source === undefined ? {} : { source },
     })
   }
-  return parseQueue(entries)
+  return entries
 }
 
-/**
- * Render the queue as `provider/model` lines.
- * @param queue - usable entries.
- * @returns textarea body.
+/** Render a line per saved rule.
+ * @param queue - saved routes.
+ * @returns editable text.
  */
 export function formatQueueText(queue: readonly QueueEntry[]): string {
-  return queue.map(entry => `${entry.provider}/${entry.model}`).join('\n')
+  return queue.map(entry => (entry.source ? entry.source + ' -> ' : '') + entry.provider + '/' + entry.model).join('\n')
 }
 
-/**
- * Whether this failure should advance the failover queue.
- * @param code - provider-neutral `LlmFailure.code`.
- * @returns true for 503/timeout/rate-limit/transport.
+/** Name the route without including credentials or request content.
+ * @param route - model selection.
+ * @returns exact provider and model.
  */
-export function isFailoverCode(code: string): boolean {
-  return FAILOVER_CODES.includes(code)
+export function key(route: QueueEntry): string {
+  return route.provider + '/' + route.model
+}
+
+/** Select only explicit destinations, preferring the same model.
+ * @param primary - user's source selection.
+ * @param queue - saved routes.
+ * @param sameOnly - forbid changing model IDs.
+ * @returns deduplicated routes, with the primary first.
+ */
+export function routesFor(primary: QueueEntry, queue: readonly QueueEntry[], sameOnly: boolean): QueueEntry[] {
+  const seen = new Set([key(primary)])
+  const rules = parseQueue(queue)
+  const group = rules.filter(row => row.source === key(primary))
+  const candidates = group.length ? group : rules.filter(row => row.source === undefined)
+  const routes = [{ provider: primary.provider, model: primary.model }]
+  for (const { provider, model } of candidates) {
+    const route = { provider, model }
+    if (seen.has(key(route)) || (sameOnly && model !== primary.model)) continue
+    seen.add(key(route))
+    routes.push(route)
+  }
+  return routes.sort((a, b) => Number(a.model !== primary.model) - Number(b.model !== primary.model))
 }

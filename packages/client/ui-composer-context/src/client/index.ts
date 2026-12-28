@@ -24,7 +24,7 @@ export type { ComposerContextState, SetWindowResult } from './store.ts'
 /** Dictionary namespace owned by this plugin. */
 const NS = 'composer.context'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Composer context-window chip copy. */
     'composer.context': ComposerContextLocaleKey

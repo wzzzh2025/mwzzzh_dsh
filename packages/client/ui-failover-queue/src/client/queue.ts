@@ -1,43 +1,50 @@
-/** Queue textarea helpers mirrored from the Host plugin's parser. */
+/** Settings editor for first-slash provider/model identifiers. */
+import type { FailoverQueueEntry as QueueEntry } from './types.ts'
 
-import type { FailoverQueueEntry } from './types.ts'
-
-/**
- * Drop empty provider/model rows.
- * @param raw - configured queue.
- * @returns usable entries in order.
+/** Trim route names without widening an invalid group into a global rule.
+ * @param raw - saved routes.
+ * @returns valid rules in user order.
  */
-export function parseQueue(raw: readonly FailoverQueueEntry[]): FailoverQueueEntry[] {
-  return raw
-    .map(entry => ({ provider: entry.provider.trim(), model: entry.model.trim() }))
-    .filter(entry => entry.provider.length > 0 && entry.model.length > 0)
+export function parseQueue(raw: readonly QueueEntry[]): QueueEntry[] {
+  return raw.flatMap(({ provider, model, source }) => {
+    const route = { provider: provider.trim(), model: model.trim() }
+    if (!route.provider || !route.model) return []
+    if (source === undefined) return [route]
+    const key = source.trim()
+    return valid(key) ? [{ ...route, source: key }] : []
+  })
 }
 
-/**
- * Parse a Settings textarea of `provider/model` lines.
- * @param text - one entry per line; the first slash splits provider from model.
- * @returns usable entries in order.
+function valid(value: string): boolean {
+  const slash = value.indexOf('/')
+  return slash > 0 && slash < value.length - 1 && !/\s|->/.test(value)
+}
+
+/** Parse global destinations and explicit source -> destination groups.
+ * @param text - one rule per line, with optional model path segments.
+ * @returns syntactically valid routes.
  */
-export function parseQueueText(text: string): FailoverQueueEntry[] {
-  const entries: FailoverQueueEntry[] = []
+export function parseQueueText(text: string): QueueEntry[] {
+  const entries: QueueEntry[] = []
   for (const line of text.split('\n')) {
-    const trimmed = line.trim()
-    if (trimmed.length === 0) continue
-    const slash = trimmed.indexOf('/')
-    if (slash <= 0 || slash === trimmed.length - 1) continue
+    const parts = line.split('->').map(value => value.trim())
+    const dest = parts.at(-1)
+    if (parts.length > 2 || !dest || !valid(dest)) continue
+    const source = parts.length === 2 ? parts[0] : undefined
+    if (source !== undefined && !valid(source)) continue
+    const slash = dest.indexOf('/')
     entries.push({
-      provider: trimmed.slice(0, slash).trim(),
-      model: trimmed.slice(slash + 1).trim(),
+      provider: dest.slice(0, slash), model: dest.slice(slash + 1),
+      ...source === undefined ? {} : { source },
     })
   }
-  return parseQueue(entries)
+  return entries
 }
 
-/**
- * Render the queue as `provider/model` lines.
- * @param queue - usable entries.
- * @returns textarea body.
+/** Render a line per saved rule.
+ * @param queue - saved routes.
+ * @returns editable text.
  */
-export function formatQueueText(queue: readonly FailoverQueueEntry[]): string {
-  return queue.map(entry => `${entry.provider}/${entry.model}`).join('\n')
+export function formatQueueText(queue: readonly QueueEntry[]): string {
+  return queue.map(entry => (entry.source ? entry.source + ' -> ' : '') + entry.provider + '/' + entry.model).join('\n')
 }

@@ -1,5 +1,5 @@
 ---
-description: "记忆协议提示词段落的通用设置开关。"
+description: "目标锚定和压缩后恢复的通用设置。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 摘要
 
-通用设置里的一行，写入宿主 `memory-protocol` 命名空间的 `enabled`。关掉会拿掉 `local:memory-protocol` 提示词段落；磁盘上的 `memory/` 文件不会被改。只有宿主提供该命名空间时才注册这一行。
+通用设置中的目标锚定开关由宿主的 `memory-protocol` 插件提供。Web 组合默认开启目标锚定，原有的项目记忆协议保持关闭。
 
 ## 目录
 
@@ -20,11 +20,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-打开设置 → 通用设置。这一行是 `settings.general.item` 贡献（`id: memory-protocol`，`order: 18`）。写入路径和其他通用开关一样，走 `configForms`。
+打开设置 → 通用 → 目标锚定。可以选择加载完整技能、压缩后恢复目标、加强提醒和开放探索。完整技能位于 `$DSH_HOME/skills/goal-anchor/SKILL.md`。文件缺失或无效时使用内置简版规则。
 
 ## 模型体验
 
-**开**时，之后每次请求都带 `local:memory-protocol` 段落（order 400），告诉 Agent 若存在 `memory/` 就先读再动手。**关**时没有这一段。
+启用时，`local:goal-anchor` 提供任务规则，`local:goal-check` 按需提醒当前目标和约束。时间轴可向当前会话发送目标修正。关闭目标锚定会停止注入这两段内容。该功能不会自动续跑已停止的任务。
 
 #### KV 缓存影响
 

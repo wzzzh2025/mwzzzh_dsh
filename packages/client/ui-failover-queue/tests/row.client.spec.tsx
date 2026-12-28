@@ -23,6 +23,8 @@ function fixture(value: FailoverQueueSettings = { enabled: true, queue: [{ provi
   const setQueue = vi.fn(async () => undefined)
   const props = {
     useFailoverQueue: bindSnapshotSelector(formState),
+    available: () => ['primary/main', 'backup/main', 'backup/small'],
+    setOption: vi.fn(async () => true),
     setEnabled,
     setQueue,
     t: (key: keyof typeof en) => en[key],
@@ -60,4 +62,27 @@ it('keeps the queue hidden while failover is off and reports a refused write', a
   expect(screen.queryByLabelText(en.queue)).toBeNull()
   fireEvent.click(screen.getByRole('switch'))
   await screen.findByText(en.error)
+})
+
+it('commits an exact model group and never accepts a malformed rule', async () => {
+  const { props, setQueue } = fixture({ enabled: true, sameModelOnly: true })
+  render(<FailoverQueueRow {...props} />)
+  fireEvent.change(screen.getByLabelText(en.source), { target: { value: 'primary/main' } })
+  fireEvent.change(screen.getByLabelText(en.backup), { target: { value: 'backup/main' } })
+  fireEvent.click(screen.getByRole('button', { name: en.add }))
+  await waitFor(() => { expect(setQueue).toHaveBeenCalledWith('primary/main -> backup/main') })
+  const area = screen.getByLabelText(en.queue)
+  fireEvent.change(area, { target: { value: 'bad -> b/m' } })
+  fireEvent.blur(area)
+  expect(screen.getByRole('alert').textContent).toBe(en.invalid)
+  expect(setQueue).toHaveBeenCalledTimes(1)
+})
+
+it('keeps original-channel recovery available while switching is disabled', () => {
+  const { props } = fixture({ enabled: false, recoveryMinutes: 30 })
+  render(<FailoverQueueRow {...props} />)
+  const input = screen.getByLabelText(en.recoveryMinutes)
+  fireEvent.change(input, { target: { value: '15' } })
+  fireEvent.blur(input)
+  expect(props.setOption).toHaveBeenCalledWith('recoveryMinutes', 15)
 })

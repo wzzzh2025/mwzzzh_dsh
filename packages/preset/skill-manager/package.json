@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-skill-manager",
   "description": "Skill inventory with parse diagnostics: why a SKILL.md was skipped",
-  "version": "0.2.1-rc.2",
+  "version": "0.4.0-rc.1",
   "private": true,
   "type": "module",
   "main": "lib/index.js",

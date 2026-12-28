@@ -3,12 +3,12 @@
 > 唯一待办聚合。每条标 `[track]`。做完的**删**(durable 结论移 DECISIONS,否则消失)。一屏为限。
 
 ## P0
-- `[composer-context]` 打开 3099,点输入框旁上下文芯片确认档位写入
-- `[memory-protocol]` 打开设置 → 通用设置,点「记忆协议」开关确认提示词段落随开关消失/出现
-- `[xfdsh-port]` 3099 重启后点一次:时间轴跳转、`/context`、故障转移开关、右侧栏 Git、技能回收站
+- `[upstream-sync]` 发布前检查 doc-sync 的文档生成、包索引、链接和 Windows 权限问题。
 
 ## P1
 - `[memory-protocol]` pre-commit `mem.py lint` 开关
+- `[skill-manager]` 在临时目录实测技能的回收、恢复和永久删除。
+- `[xfdsh-port]` 浏览器补测 `/context` 命令和 Git diff；故障转移目前用脚本适配器验证。
 
 ## P2
-- `[upstream-sync]` 建立 upstream 合并流程与演练
+- `[upstream-sync]` 已编译 Windows 辅助程序和动画，桌面交互仍待实测。

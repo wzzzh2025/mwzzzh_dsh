@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 摘要
 
-通用设置里的一行，向宿主 `failover-queue` 命名空间写 `enabled` 和 `queue`。打开开关后出现 `provider/model` 文本框。只有宿主在提供该命名空间时这一行才会注册。
+通用设置中的模型故障转移选项配置宿主 `failover-queue` 的路由、重试次数和 Goal 断线恢复。
 
 ## 目录
 
@@ -20,11 +20,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-打开设置 → 通用设置。这一行是 `settings.general.item` 贡献（`id: failover-queue`，`order: 19`）。
+进入**设置 → 通用 → 模型故障转移**。可选择已有模型，或每行填写 `primary/model -> backup/model`。单独一条 `backup/model` 适用于未设置分组的主渠道。只为可信渠道开启切换，备用渠道会收到会话上下文。
 
 ## 模型体验
 
-**打开**且队列非空时，503、超时或限流会按下一档路由重试。**关掉**时请求路由不变。
+可限制只切换到相同模型 ID、在当前目标内沿用可用的备用渠道、设置重试次数与冷却时间。Goal 断线恢复时限独立于切换开关。重开会话时自动续跑需另行开启。
 
 #### KV 缓存影响
 

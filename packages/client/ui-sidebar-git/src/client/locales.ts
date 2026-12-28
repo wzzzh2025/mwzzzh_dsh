@@ -1,8 +1,8 @@
 /** Locale bundles for the right-sidebar Git tab. */
 
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Git tab type name, guide entry, and body copy. */
     sidebarGit: SidebarGitKey

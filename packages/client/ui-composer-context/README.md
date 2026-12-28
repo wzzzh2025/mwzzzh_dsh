@@ -33,4 +33,4 @@ None; this package neither assembles nor sends a provider request.
 ## Known Limitations and Deferred Work
 
 - **Not a per-session cap.** `ModelSelection` has no window field; compaction reads the adapter catalog. Pinning a gear changes every conversation on that model.
-- **Hidden when the route is not configurable** — a provider with an empty settings namespace has nowhere to write.
+- **Unavailable routes.** The chip stays hidden if the provider has no settings namespace or its explicit model list omits the session's model.

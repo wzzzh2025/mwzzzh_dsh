@@ -100,5 +100,6 @@ it('treats a composition default as Default until the user layer names a window'
   )]])
   expect(resolveCap([akali], user, true, 'akali', 'flash')?.overridden).toBe(true)
   expect(resolveCap([akali], namespaces, true, 'missing', 'flash')).toBeUndefined()
+  expect(resolveCap([akali], namespaces, true, 'akali', 'retired-model')).toBeUndefined()
   expect(getPath({ providers: { akali: { models: [] } } }, ['providers', 'akali', 'models'])).toEqual([])
 })

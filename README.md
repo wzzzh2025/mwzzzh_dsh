@@ -11,7 +11,7 @@ Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://de
 <a id="mwzzzh-fork"></a>
 ## mwzzzh fork
 
-This checkout is a local fork of DeepSeek Harness 0.2.1-rc.2, published at [wzzzh2025/mwzzzh_dsh](https://github.com/wzzzh2025/mwzzzh_dsh). Local work lives in independent packages plus the web-app composition patch, so `git pull upstream` does not collide with DSH core. Fork progress lives in the `memory/` directory.
+This checkout of [mwzzzh_dsh](https://github.com/wzzzh2025/mwzzzh_dsh) is based on DeepSeek Harness `0.4.0-rc.1`. The Web profile loads 11 local packages. When merging upstream changes, review the Agent retry route, Chat turn navigation, and the Git status buffer used by the client build. Fork progress lives in `memory/`.
 
 ```sh
 git clone https://github.com/wzzzh2025/mwzzzh_dsh.git
@@ -26,8 +26,8 @@ Keep `upstream` pointed at `deepseek-ai/deepseek-harness`. This fork does not sh
 |---|---|---|
 | [Skill manager](packages/preset/skill-manager/README.md) | Settings → Skills | Inventory, parse diagnostics, create/import, recoverable trash under `$DSH_HOME/skills-manager/trash` |
 | [Composer context chip](packages/client/ui-composer-context/README.md) | Input bar | Pins the current model's `contextWindow` (64K–1M); not a per-session override |
-| [Memory protocol](packages/client/ui-memory-protocol/README.md) | Settings → General | Optional prompt to read `memory/` before acting; off removes the paragraph only |
-| [Session timeline](packages/client/ui-session-timeline/README.md) | Session tab | Jump to a turn; no rollback or regenerate |
+| [Goal anchoring](packages/client/ui-memory-protocol/README.md) | Settings → General | Track objectives, constraints and corrections across compaction |
+| [Session timeline](packages/client/ui-session-timeline/README.md) | Session tab | Jump to a turn and submit a correction while preserving prior history |
 | [Context dashboard](packages/client/ui-context-dashboard/README.md) | Session tab / `/context` | Occupancy, request composition, cumulative usage; not the length chip |
 | [Failover queue](packages/preset/failover-queue/README.md) | Settings → General | Off by default; 503 / timeout / rate-limit switches to the next model |
 | [Git sidebar](packages/preset/git-sidebar/README.md) | Right sidebar | `status` / `diff` / `commit` as an extra tab; does not steal Files or Terminal |

@@ -93,6 +93,8 @@ export function resolveCap(
     ? undefined
     : entry.settingsPath.length === 0 ? userRoot : getPath(userRoot, entry.settingsPath)
   const listed = modelRow(profile, model)
+  // A saved session may refer to a model removed from an explicit catalog.
+  if (listed === undefined && isRecord(profile) && Array.isArray(profile['models'])) return undefined
   const fallback = isRecord(profile) ? readWindow({ contextWindow: profile['defaultContextWindow'] }) : undefined
   return {
     settingsNs: entry.settingsNs,

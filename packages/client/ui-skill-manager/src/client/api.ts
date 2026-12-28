@@ -1,8 +1,7 @@
 /**
  * Browser fetch face for the host skill-manager routes.
  *
- * Same-origin `fetch` carries the login cookie; the host still rejects the
- * call when `connection.requestRejection` says so.
+ * Same-origin requests require an authenticated owner.
  */
 
 import type {

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A General Settings row that writes `enabled` and `queue` on the Host `failover-queue` namespace. Turning the switch on reveals a `provider/model` textarea. The row registers only while the Host serves that namespace.
+The General Settings row configures model routes, retry limits and active Goal recovery in the host `failover-queue` namespace.
 
 ## Table of Contents
 
@@ -20,11 +20,11 @@ A General Settings row that writes `enabled` and `queue` on the Host `failover-q
 <a id="use-this-package"></a>
 ## Use this package
 
-Open Settings → General. The row is a `settings.general.item` contribution (`id: failover-queue`, `order: 19`).
+Open **Settings → General → Model failover**. Select configured models or enter `primary/model -> backup/model` per line. A standalone `backup/model` applies to sources without their own group. Enable switching only for providers you trust with the conversation.
 
 ## Model Experience
 
-When **on** with a nonempty queue, a 503, timeout, or rate limit retries the next listed route. When **off**, request routing is unchanged.
+You can restrict destinations to matching model IDs, retain a working fallback for the Goal and set retry counts and cooldown. The Goal recovery timer runs independently of switching. Automatic recovery when reopening the session is opt-in.
 
 #### KV Cache effect
 

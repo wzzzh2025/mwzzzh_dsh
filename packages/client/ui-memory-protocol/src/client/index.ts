@@ -17,7 +17,7 @@ export type { MemoryProtocolRowInjected, MemoryProtocolRowProps } from './Memory
 export type { MemoryProtocolSettings } from './types.ts'
 export type { MemoryProtocolLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Memory-protocol General row copy. */
     'settings.memoryProtocol': MemoryProtocolLocaleKey
@@ -42,8 +42,8 @@ export function apply(ctx: ClientContext): void {
   const form = ctx.configForms.get<MemoryProtocolSettings>(MEMORY_PROTOCOL_NS)
   const face = (): MemoryProtocolRowInjected => ({
     hooks: { memoryProtocol: form },
-    setEnabled: async (enabled) => {
-      const ok = await form.set('enabled', enabled)
+    setEnabled: async (enabled, field = 'enabled') => {
+      const ok = await form.set(field, enabled)
       if (!ok) throw new Error('settings write refused')
     },
   })

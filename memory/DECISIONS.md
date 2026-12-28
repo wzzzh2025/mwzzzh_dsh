@@ -8,7 +8,6 @@
 - 2026-10-21 [结论] **剔除 xfdsh 的 `plugin-updater`。** 它从网络拉新版本替换自身:供应链风险 + 会覆盖本地修改。其余 xfdsh 功能(目录浏览、ZIP 导入等)保留——单用户本机 harness 下,模型本就有全盘读写能力,不构成提权;只需在实现上防 zip-slip 与体积炸弹。
 - 2026-10-21 [实测] **源码编译远快于预期**:`pnpm install` 1.5 分 + `pnpm run build` 251s(9 gates)。原生模块用**预编译二进制**(`PASS native addon 1.70s`),不在 Windows 本地编 C++。
 - 2026-10-21 [实测] **`DSH_SESSION_HOME` 是 xfdsh fork 自加的变量,官方 0.2.1 没有。** 要让源码实例与官方实例共用会话历史,用 **junction**(`cmd /c mklink /J`)把 `~/.dsh-src/{sessions,storages}` 指向 `~/.dsh`,profile 保持独立。符号链接需管理员,junction 不需要。
-- 2026-10-21 [实测] **`D:\exe\node\node_global` 对当前用户只读**(ACL: Users 仅 ReadAndExecute),`npm i -g` 必 EPERM。一律 `npx pnpm@<ver>` 或用户级 `--prefix`。同理 `registry.npmmirror.com` 有元数据但 tarball 可能 404,失败时换官方源。
 - 2026-10-21 [实测] **新增 workspace 包必须同时注册两处**,否则构建失败:①`pnpm-workspace.yaml` 的 `packages/*/*` 自动覆盖(无需改);②**`tsconfig.host.json` 的 `references` 必须显式加** —— 漏了 tsc 不编译该包,tsdown 报 `Cannot find entry: ["lib/types/{index,startup}.js"]`。
 - 2026-10-21 [结论] **记忆协议用 `ctx.systemPrompt.section()` 注入,不用改 persona。** 段落名 `local:memory-protocol`、order=400、`interpolate:false`;`enabled:false` 时干脆不注册(`apply` 里提前 return),因此开关零副作用、`memory/` 数据不受影响。
 - 2026-10-21 [实测] **preset 里的 `plugins` 只在会话加入该 preset 时才挂载**,所以 web 路由不能写在 preset 里(浏览器没开会话时路由永不注册)。要注册 HTTP 路由必须挂 **host 层**(`packages/bundle/web-app/cordis.patch.yml`)。
@@ -27,3 +26,7 @@
 - 2026-10-22 [结论] **`/context` 是占用/拼装/累计用量仪表盘,不是长度选择器。** 读官方 `contextPressure`/`contextBreakdown`/`tokenUsage`;Composer 芯片仍只写 `contextWindow`。
 - 2026-10-22 [结论] **故障转移挂 host,默认关。** 空队列零行为,不改 `llm-retry`;`agent/request-error` prepend `{ kind:'retry' }` 抢在同模型退避之前。每轮从用户选的模型开始。
 - 2026-10-22 [结论] **侧栏 Git 只加一种 `kind: git` `priority: extension`。** 路由 `/_git`,不抢官方文件/终端槽,不写 `user.name`/`user.email`。
+- 2026-12-19 [结论] `0.3.0-rc.4` 优先独立包，但重试路由和轮次导航需要核心扩展，取代旧版零核心改动约定。`agent/request` 必须保持路由，故在 `agent/request-error` 的 retry 中指定 selection；时间轴用 Chat 的 turn 定位请求替代 DOM 查询。证据：`packages/core/agent-loop/src/agent.ts:551`、`packages/client/ui-session-timeline/src/client/TimelineView.tsx:44`。
+- 2026-12-19 [实测] `settings.describe()` 只发布 volatile 字段，记忆开关按加载器更新事件注册或释放段落，后备队列在失败时读取。证据：`packages/settings/settings/src/index.ts:310`、`apps/web/tests/local-plugins.e2e.ts:63`。
+- 2026-12-19 [实测] `connection.requestRejection` 只适用于旧版。Git 与技能路由使用 WebServer 的 `auth: required` 并检查 owner，避免旧接口返回空响应。证据：`packages/preset/git-sidebar/src/index.ts:101`、`packages/preset/skill-manager/src/index.ts:150`。
+- 2026-12-25 [结论] 记忆协议默认注入从 web-app 组合移除，只保留项目自己的 `memory/` 协议。证据：`packages/bundle/web-app/cordis.patch.yml`（原 599-602 行已删）、`apps/web/tests/local-plugins.e2e.ts:41`；用户级 `$DSH_HOME/AGENTS.md` 已删指向 pMemorySkill 的一节。

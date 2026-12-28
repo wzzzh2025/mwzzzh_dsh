@@ -1,6 +1,6 @@
 /** Occupancy, next-request composition, and cumulative usage. */
 
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ContextDashboardLocaleKey } from './locales.ts'
 import { formatTokens, occupancyPercent } from './format.ts'
 import css from './ContextDashboard.module.css'
@@ -88,7 +88,7 @@ export function ContextDashboard({ useProjection, t }: ContextDashboardProps) {
   )
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Context occupancy dashboard copy. */
     'context.dashboard': ContextDashboardLocaleKey

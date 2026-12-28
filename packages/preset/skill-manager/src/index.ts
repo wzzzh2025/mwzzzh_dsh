@@ -1,11 +1,7 @@
 /**
  * Skill manager, host half: the read-only scan plus the mutating operations.
  *
- * Routes are registered on `ctx.webServer` under `/_skill-manager`, NOT under
- * `/api`: that prefix belongs to `client-connection`, which installs the browser
- * trust fence there and answers 404 for paths it did not register itself. Each
- * handler still calls `connection.requestRejection` first, so an unauthenticated
- * or cross-site caller never reaches the inventory or a write.
+ * Routes under `/_skill-manager` require an authenticated owner.
  *
  * Every mutating route takes a root `source` label rather than an arbitrary
  * path, and `operations.ts` re-checks containment against that root, so a
@@ -41,18 +37,8 @@ export { assertTrashId, listTrash, moveTree, purgeTrash, restoreTrash, trashSkil
 /** Cordis plugin name. */
 export const name = 'skill-manager'
 
-/** The web server this row serves from, plus the browser-trust fence. */
-export const inject = ['webServer', 'connection']
-
-/** Trust surface consumed here; the browser-side connection package owns the full type. */
-interface SkillManagerConnection {
-  requestRejection(request: { readonly headers: IncomingMessage['headers'] }): 401 | 403 | undefined
-}
-
-/** The composition's connection service (typed locally: its package is a Client face). */
-function connectionOf(ctx: Context): SkillManagerConnection {
-  return Reflect.get(ctx, 'connection') as SkillManagerConnection
-}
+/** The web server authenticates requests before dispatch. */
+export const inject = ['webServer']
 
 /** Plugin config. */
 export interface Config {
@@ -161,11 +147,10 @@ export function apply(ctx: Context, config: Config = {}): void {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${prefix}${suffix}`,
-      handler: async (req: IncomingMessage, res: ServerResponse) => {
-        const rejection = connectionOf(ctx).requestRejection(req)
-        if (rejection !== undefined) {
-          res.statusCode = rejection
-          res.end()
+      auth: 'required',
+      handler: async (req, res, peer) => {
+        if (peer?.principal.kind !== 'owner') {
+          sendJson(res, 403, { error: 'Owner access required' })
           return
         }
         if ((req.method ?? 'GET') !== method) {

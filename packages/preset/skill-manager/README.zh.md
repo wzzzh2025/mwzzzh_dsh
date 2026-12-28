@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 摘要
 
-这个宿主插件按运行时 provider 同一套技能根扫描，报告会加载的候选、会被跳过的候选，以及原因。它也负责停用、恢复、创建、导入，以及把技能包移进 `$DSH_HOME/skills-manager/trash` 下可恢复的回收站。路由挂在 `/_skill-manager` 下，避免撞上 `client-connection` 的 `/api` 栅栏；每个处理器仍先让该栅栏拒绝未认证或跨站调用。
+这个宿主插件扫描技能根目录，报告哪些候选会加载、哪些会跳过以及原因。它支持停用、恢复、创建、导入技能包，也可将技能包移入 `$DSH_HOME/skills-manager/trash` 下可恢复的回收站。只有已认证的实例所有者可以调用 `/_skill-manager` 路由。
 
 ## 目录
 

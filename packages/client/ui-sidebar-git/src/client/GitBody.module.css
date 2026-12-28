@@ -61,7 +61,7 @@
   margin: 8px 0 0;
   padding: 8px;
   overflow: auto;
-  border-radius: 6px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-l2);
   font-family: var(--ds-font-family-code);
   font-size: 11px;
@@ -79,7 +79,7 @@
 
 .input {
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--dsw-radius-sm);
   padding: 6px 8px;
   background: transparent;
   color: inherit;

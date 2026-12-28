@@ -12,7 +12,8 @@ import { apply } from '../src/index.ts'
 
 interface Registered {
   path: string
-  handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+  auth: string
+  handler: (req: IncomingMessage, res: ServerResponse, peer?: { principal: { kind: string } }) => Promise<void> | void
 }
 
 function mockRes() {
@@ -33,7 +34,6 @@ function mockRes() {
 }
 
 async function mount(options?: {
-  rejection?: 401 | 403
   projectRoot?: string | null
   prefix?: string
   maxImportBytes?: number
@@ -48,9 +48,6 @@ async function mount(options?: {
       routes.push(entry)
       return () => undefined
     },
-  })
-  ctx.provide('connection', {
-    requestRejection: () => options?.rejection,
   })
   if (projectRoot !== undefined) {
     vi.stubEnv('DSH_HOME', join(projectRoot, '.home-dsh'))
@@ -67,7 +64,7 @@ async function mount(options?: {
 function get(routes: Registered[], suffix: string): Registered['handler'] {
   const found = routes.find(route => route.path.endsWith(suffix))
   if (found === undefined) throw new Error(`missing ${suffix}`)
-  return found.handler
+  return (req, res, peer = { principal: { kind: 'owner' } }) => found.handler(req, res, peer)
 }
 
 function request(method: string, url: string, body?: string): IncomingMessage {
@@ -86,15 +83,17 @@ describe('skill-manager routes', () => {
   it('refuses a prefix under /api', async () => {
     const ctx = new Context()
     ctx.provide('webServer', { register: () => () => undefined })
-    ctx.provide('connection', { requestRejection: () => undefined })
     expect(() => apply(ctx, { prefix: '/api/skills' })).toThrow('/api')
   })
 
-  it('rejects an unauthenticated caller before scanning', async () => {
-    const { routes } = await mount({ rejection: 401 })
-    const res = mockRes()
-    await get(routes, '/scan')(request('GET', '/_skill-manager/scan'), res)
-    expect(res.statusCode).toBe(401)
+  it('requires an owner for every operation', async () => {
+    const { routes } = await mount()
+    for (const route of routes) {
+      expect(route.auth).toBe('required')
+      const res = mockRes()
+      await route.handler(request('GET', route.path), res, { principal: { kind: 'guest' } })
+      expect(res.statusCode).toBe(403)
+    }
   })
 
   it('answers 405 when the method does not match the route', async () => {

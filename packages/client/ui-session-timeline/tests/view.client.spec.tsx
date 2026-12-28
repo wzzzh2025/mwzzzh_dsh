@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { SessionSeq } from '@deepseek-ai/dsh-session/types'
-import { scrollToChatTurn, TimelineView } from '../src/client/TimelineView.tsx'
+import { TimelineView } from '../src/client/TimelineView.tsx'
 import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
@@ -41,17 +41,23 @@ it('jumps to Chat after paging history through the turn start', async () => {
   render(<TimelineView {...props} />)
   fireEvent.click(screen.getByRole('button', { name: /Turn 2/ }))
   await waitFor(() => { expect(jump).toHaveBeenCalledWith(SessionSeq(4)) })
-  expect(openView).toHaveBeenCalledWith('chat', 'turn:2')
-  await new Promise<void>((resolve) => { requestAnimationFrame(() => { resolve() }) })
+  expect(openView).toHaveBeenCalledWith('chat', { kind: 'turn', turn: 2 })
 })
 
-it('scrolls the matching chat turn into view', () => {
-  const row = document.createElement('div')
-  row.setAttribute('data-chat-turn', '3')
-  const scroll = vi.fn()
-  row.scrollIntoView = scroll
-  document.body.append(row)
-  scrollToChatTurn(3)
-  expect(scroll).toHaveBeenCalled()
-  row.remove()
+it('sends an explicit correction only on submit and keeps a refused draft', async () => {
+  const revise = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const { props } = fixture({ revise })
+  const useProjection = ((key: string) => key === 'localGoalAnchor'
+    ? { original: 'Check export', recent: [], goal: '', explicit: false } : undefined) as typeof props.useProjection
+  render(<TimelineView {...props} useProjection={useProjection} />)
+  fireEvent.click(screen.getByText(en.candidate))
+  fireEvent.click(screen.getByText(en.edit))
+  fireEvent.change(screen.getByLabelText(en.edit), { target: { value: 'Check pagination' } })
+  expect(revise).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText(en.send))
+  await screen.findByRole('alert')
+  expect(screen.getByDisplayValue('Check pagination')).toBeTruthy()
+  fireEvent.click(screen.getByText(en.send))
+  await screen.findByRole('status')
+  expect(revise).toHaveBeenCalledWith('Revise objective: Check pagination')
 })

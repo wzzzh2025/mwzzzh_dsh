@@ -6,10 +6,10 @@
 ## 现状
 - [实测] client:`packages/client/ui-composer-context/`,挂 `conversation.input.right` `id=context-cap` order=100。
 - [实测] 写入走 `remote.settings.mutate`(models[] 或 `modelOverrides`),和设置 → 模型同一字段。不是会话级。
-- [实测] 14 测过;`lib/client.js` 已打出。3099 已重启,`dump-config` 可见该行。请点一次芯片确认档位。
+- [实测] 14 项测试通过；Chrome 选择 256K，服务端同一模型的 `contextWindow` 从 128000 变为 256000（`apps/web/tests/local-plugins.e2e.ts:51`）。
 
 ## 焦点
-用户点芯片确认后本 track 可收工。
+显式列表缺少会话模型时隐藏芯片，避免提交无效设置。
 
 ## 关键文件
 - client:`packages/client/ui-composer-context/src/client/{index,ContextCapSelect,store,settings}.ts`

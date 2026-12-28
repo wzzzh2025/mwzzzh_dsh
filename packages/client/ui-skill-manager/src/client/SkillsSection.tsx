@@ -1,8 +1,8 @@
 /** Skills settings section: inventory, diagnostics, and lifecycle actions. */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillsLocaleKey } from './locales.ts'
 import type { BrowseResult, CreateDraft, ScanResult, SkillFile, SkillsSectionInjected, TrashEntry } from './types.ts'
 import css from './SkillsSection.module.css'
@@ -401,7 +401,7 @@ export function SkillsSection({
   )
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Skills settings surface copy. */
     'skills.manager': SkillsLocaleKey

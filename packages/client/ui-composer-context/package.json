@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-composer-context",
   "description": "Composer chip that sets the current model's contextWindow in Settings",
-  "version": "0.2.1-rc.2",
+  "version": "0.4.0-rc.1",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -57,7 +57,7 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "clsx": "^2.0.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

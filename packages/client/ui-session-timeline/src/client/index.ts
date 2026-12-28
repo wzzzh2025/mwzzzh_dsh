@@ -16,7 +16,6 @@ import { TimelineView, type TimelineViewInjected } from './TimelineView.tsx'
 import { en, zh } from './locales.ts'
 
 export type { TimelineViewInjected, TimelineViewProps } from './TimelineView.tsx'
-export { scrollToChatTurn } from './TimelineView.tsx'
 export type { TimelineLocaleKey } from './locales.ts'
 
 /** Dictionary namespace owned by this plugin. */
@@ -44,7 +43,14 @@ export function apply(ctx: ClientContext): void {
       if (session === undefined) {
         throw new Error(`ui-session-timeline: session "${sessionId}" is unavailable`)
       }
-      return { jump: seq => session.loadThrough(seq) }
+      return {
+        jump: seq => session.loadThrough(seq),
+        revise: async (text) => {
+          if (ctx.sessions.binding(sessionId)?.session !== session) return false
+          const result = await session.prompt([{ type: 'text', text }], 'queue')
+          return result.ok
+        },
+      }
     },
   }, TimelineView))
 }

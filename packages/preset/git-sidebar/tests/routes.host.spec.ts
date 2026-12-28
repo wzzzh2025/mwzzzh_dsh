@@ -12,7 +12,8 @@ import { GitOpError, type GitRunner } from '../src/git.ts'
 
 interface Registered {
   path: string
-  handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+  auth: string
+  handler: (req: IncomingMessage, res: ServerResponse, peer?: { principal: { kind: string } }) => Promise<void> | void
 }
 
 function mockRes() {
@@ -40,7 +41,7 @@ function request(method: string, url: string, body?: string): IncomingMessage {
   return stream
 }
 
-async function mount(options?: { rejection?: 401 | 403; prefix?: string; run?: GitRunner }) {
+async function mount(options?: { prefix?: string; run?: GitRunner }) {
   const routes: Registered[] = []
   const ctx = new Context()
   ctx.provide('webServer', {
@@ -49,7 +50,6 @@ async function mount(options?: { rejection?: 401 | 403; prefix?: string; run?: G
       return () => undefined
     },
   })
-  ctx.provide('connection', { requestRejection: () => options?.rejection })
   const cwd = await mkdtemp(join(tmpdir(), 'dsh-git-route-'))
   const run: GitRunner = options?.run ?? (async (_dir, args) => {
     if (args[0] === 'rev-parse') return { exitCode: 0, stdout: cwd, stderr: '' }
@@ -69,22 +69,24 @@ async function mount(options?: { rejection?: 401 | 403; prefix?: string; run?: G
 function get(routes: Registered[], suffix: string): Registered['handler'] {
   const found = routes.find(route => route.path.endsWith(suffix))
   if (found === undefined) throw new Error(`missing ${suffix}`)
-  return found.handler
+  return (req, res, peer = { principal: { kind: 'owner' } }) => found.handler(req, res, peer)
 }
 
 describe('git-sidebar routes', () => {
   it('refuses a prefix under /api', async () => {
     const ctx = new Context()
     ctx.provide('webServer', { register: () => () => undefined })
-    ctx.provide('connection', { requestRejection: () => undefined })
     expect(() => apply(ctx, { prefix: '/api/git' })).toThrow('/api')
   })
 
-  it('rejects an unauthenticated caller and a wrong method', async () => {
-    const { routes } = await mount({ rejection: 401 })
-    const res = mockRes()
-    await get(routes, '/status')(request('GET', '/_git/status'), res)
-    expect(res.statusCode).toBe(401)
+  it('requires an owner for every operation and rejects wrong methods', async () => {
+    const { routes } = await mount()
+    for (const route of routes) {
+      expect(route.auth).toBe('required')
+      const res = mockRes()
+      await route.handler(request('GET', route.path), res, { principal: { kind: 'guest' } })
+      expect(res.statusCode).toBe(403)
+    }
     const allowed = await mount()
     const method = mockRes()
     await get(allowed.routes, '/status')(request('POST', '/_git/status'), method)
@@ -187,7 +189,6 @@ describe('git-sidebar routes', () => {
 
     const ctx = new Context()
     ctx.provide('webServer', { register: () => () => undefined })
-    ctx.provide('connection', { requestRejection: () => undefined })
     apply(ctx, {})
     const ok = await mount()
     const bare = request('GET', `/_git/status?cwd=${encodeURIComponent(ok.cwd)}`)

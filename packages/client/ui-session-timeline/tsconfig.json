@@ -8,6 +8,7 @@
     "src"
   ],
   "references": [
+    { "path": "../../preset/memory-protocol" },
     {
       "path": "../locale/tsconfig.client.json"
     },

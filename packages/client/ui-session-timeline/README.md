@@ -1,5 +1,5 @@
 ---
-description: "Read-only conversation timeline: jump to a turn without rewriting the session log."
+description: "Navigate turns and review or correct the current objective."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A conversation view that lists every started turn from the host `turnOutline` projection. Clicking a row pages history through that turn's `turn/start` seq, switches back to Chat, and scrolls to `[data-chat-turn]`. It does not rewind or regenerate: those writes belong to the session log.
+The timeline lists started turns from the Host `turnOutline` projection. Selecting a row loads history through its `turn/start` sequence and opens Chat with a `turn` focus request. Chat navigates to that turn without changing session history.
 
 ## Table of Contents
 
@@ -24,12 +24,12 @@ Open a session and select the **Timeline** tab (`id: timeline`, `order: 15`). Th
 
 ## Model Experience
 
-None; this package is a browser navigation surface.
+Selecting a turn navigates the transcript. Sending a correction queues it as a user message in the current session. Cancelling the edit leaves the objective unchanged.
 
 #### KV Cache effect
 
-None; this package neither assembles nor sends a provider request.
+Navigation sends no model request. A submitted correction enters subsequent requests like any other user message.
 
 ## Known Limitations and Deferred Work
 
-- **No rollback or regenerate.** Those operations write session events; this view only jumps.
+- Both navigation and corrections preserve prior session history.

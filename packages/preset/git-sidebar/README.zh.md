@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 摘要
 
-`/_git` 下的宿主路由，对应 `git status`、`git diff` 和 `git commit`。每个处理器先问 `connection.requestRejection`。命令从不设置 `user.name` 或 `user.email`。cwd 必须是 git 仓库里的目录。
+只有已认证的实例所有者可以调用 `/_git` 下的 `git status`、`git diff` 和 `git commit` 路由。工作目录必须在 Git 仓库内。命令不会设置 `user.name` 或 `user.email`。
 
 ## 目录
 

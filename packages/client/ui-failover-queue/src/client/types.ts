@@ -4,12 +4,20 @@
 export interface FailoverQueueEntry {
   provider: string
   model: string
+  source?: string
 }
 
 /** Host settings document for the failover plugin. */
 export interface FailoverQueueSettings {
   /** Run failover. Omitted follows the Host default (`false`). */
   enabled?: boolean
+  sameModelOnly?: boolean
+  stickyGoal?: boolean
+  primaryRetries?: number
+  fallbackRetries?: number
+  cooldownSeconds?: number
+  recoveryMinutes?: number
+  resumeWait?: boolean
   /** Fallback routes tried after the user's selected model fails. */
   queue?: FailoverQueueEntry[]
 }

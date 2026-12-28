@@ -1,43 +1,46 @@
-# mwzzzh dsh — ENV(环境 + 构建/测试/部署 手册)
+# mwzzzh dsh — 0.4.0-rc.1 Windows 环境
 
-> 稳定事实,只在环境变化时改。开工/构建前读这里,别重踩。
+## 日常启动
 
-## 路径 / 工具链
-- 仓库:`D:\anzhuonixiang\tools\dsh`(fork `wzzzh2025/mwzzzh_dsh`;`upstream`= `deepseek-ai/deepseek-harness`)
-- Node:`v22.19.0`(`D:\exe\node\node.exe`)
-- 包管理:`pnpm@11.28.5`,**必须用 `npx pnpm@11.28.5`**
-- 全局 npm prefix:`D:\exe\node\node_global`(当前用户**只读**,`npm i -g` 会 EPERM)
-- Python:`3.11.13`(`D:/exe/anconda/anconda1/envs/wzzzh_py/python.exe` 用于脚本)
-- npm registry:默认 `https://registry.npmmirror.com`;装新包失败时加 `--registry=https://registry.npmjs.org`
+在已构建的目录中双击 `启动DSH.bat`。浏览器连接 `127.0.0.1:3102`，用户目录为 `%LOCALAPPDATA%\mwzzzh-dsh-040rc1-user`。保持命令窗口开启，按 Ctrl+C 停止。启动链接包含临时登录信息，不要保存到仓库。
 
-## 构建
+
+
+
+
+## 长任务和中转恢复
+
+在 Web 中创建原生 Goal 后，自动续轮会带回验收条件、未完成的待办和依赖返回点。标准、Cordis、PTC 预设启用 `reviewGoals`。申请完成或阻塞时，先检查提交材料，再用本轮模型单独复核，会消耗额外额度。看到 `review-limit` 时，请检查缺少的证据或修正要求后再恢复。普通聊天仍可以只使用目标锚定。
+
+打开**设置 → 通用 → 模型故障转移**。Goal 断线恢复时限默认为 30 分钟，设为 0 可关闭延长等待。跨渠道切换和重开原会话自动恢复各自默认关闭。需要跨渠道时，选择已配置的主备模型，或按 `主渠道/模型 -> 备用渠道/模型` 每行填写一条。单独写 `备用渠道/模型` 会对没有单独分组的主渠道生效。备用渠道会收到会话上下文，请仅选择可信渠道。若只允许换中转，打开**仅切换到相同模型 ID**。
+
+断线等待超出时限或时限内没有可用渠道时会显示 `network-timeout`，网络恢复后可手动恢复 Goal。重开自动恢复仅适用于异常退出前已写入的延长等待，要求原会话、主渠道和目标版本匹配，且没有未决工具调用。用户暂停或取消后不会自动重启任务。
+
+## 重新构建
+
+使用 Node 24.22.3、pnpm 11.28.5 和 .NET 10 SDK。以下 PowerShell 命令在新版仓库根目录运行。此机 SDK 位于本地 Git 目录，已安装 .NET 10 SDK 的机器可省略该环境设置。若 npm 工具缓存缺失，首次运行去掉 `--offline`。
+
 ```powershell
-cd D:\anzhuonixiang\tools\dsh
-npx pnpm@11.28.5 install --registry=https://registry.npmjs.org
-npx pnpm@11.28.5 run build          # 9 gates,首次 ~251s,增量 ~70s
+function Invoke-DshPnpm { npm.cmd exec --offline --registry=https://registry.npmjs.org --package=node@24.22.3 --package=pnpm@11.28.5 -- pnpm @args }
+if (Test-Path .git\port\dotnet\dotnet.exe) {
+  $env:DOTNET_ROOT = Join-Path (Get-Location) '.git\port\dotnet'
+  $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+  $env:DOTNET_CLI_HOME = Join-Path (Get-Location) '.git\port\dotnet-home'
+  $env:NUGET_PACKAGES = Join-Path (Get-Location) '.git\port\nuget'
+}
+Invoke-DshPnpm install --frozen-lockfile --registry=https://registry.npmjs.org
+Invoke-DshPnpm run build
+Invoke-DshPnpm run typecheck
 ```
 
-## 运行
+## 隔离回归
+
+使用测试目录、系统 Chrome 和合成会话，无需真实模型密钥。测试报告保存在本机 `.git/port/`（`rebuilt.log`、`types3.log`、`unit2.log`、`web_final.log`、`gui_changed.log`、`recheck.log`）。
+
 ```powershell
-# 独立实例(推荐):会话共用官方,profile 独立
-$env:DSH_HOME = 'C:\Users\wzzzh\.dsh-src'
-node --import tsx/esm apps/cli/src/bin.ts web --port 3099 --no-open
-
-# 打印带 token 的 URL,必须用它访问(browser-trust fence,不带 token 返回 401)
+$env:DSH_SNAPSHOT = 'replay'
+$env:LOCAL_CHROME = '1'
+$env:DSH_HOME = Join-Path (Get-Location) '.git\port\test-home'
+Invoke-DshPnpm exec vitest run --maxWorkers=6 packages/preset/failover-queue packages/preset/memory-protocol packages/preset/git-sidebar packages/preset/skill-manager packages/client/ui-composer-context packages/client/ui-context-dashboard packages/client/ui-failover-queue packages/client/ui-memory-protocol packages/client/ui-session-timeline packages/client/ui-sidebar-git packages/client/ui-skill-manager packages/client/ui-chat/tests/chat-view.client.spec.tsx packages/llm/llm-retry/tests/retry.spec.ts packages/core/agent-loop/tests/agent.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/agent-loop/tests/request-finish.spec.ts
+Invoke-DshPnpm run test:web:built apps/web/tests/local-plugins.e2e.ts
 ```
-
-## 测试
-- 全量 gate:`npx pnpm@11.28.5 run check:all`
-- 单包:`npx pnpm@11.28.5 run test`(需先 `build:native-system`)
-
-## 部署 / 验证
-- 构建产物:`apps/cli/lib/bin.js`;也可 `node apps/cli/lib/bin.js web`
-- 品牌 profile:`official` 构建显示官方品牌,其他 profile 回退「本地构建」标签(`DSH_CLIENT_BUILD_PROFILE`)
-
-## 环境坑(最省时间)
-- **`npm i -g` 必 EPERM**:`D:\exe\node\node_global` 对当前用户只读,一律用 `npx` 或用户级 `--prefix`。
-- **镜像缺 tarball**:`registry.npmmirror.com` 元数据有、tarball 404(`@xfcodeai/*` 常见),换官方源。
-- **符号链接需管理员**:`New-Item -ItemType SymbolicLink` 失败时用 `cmd /c mklink /J`(junction 不需要提权)。
-- **`DSH_SESSION_HOME` 在官方 0.2.1 不存在**(那是 xfdsh fork 自加);要共用会话用 junction 或直接共用 `DSH_HOME`。
-- **新 `DSH_HOME` 缺配置**:需从 `~/.dsh` 复制 `settings.yaml`(否则回退 `deepseek-official` 路由)和 `.credentials.yaml`。
-- **skill 静默失败**:`SKILL.md` frontmatter 的 YAML 错误只 `logger.warn`,界面上看不到 → 用 `dsh-port/diagnose-logs.mjs` 抓日志。
