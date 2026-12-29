@@ -13,6 +13,7 @@ import type {
   CancelOptions,
   ModelSelection,
   ModelSelectionProjectionState,
+  ModelStreamGuard,
   InboxTarget,
   PreStepDecision,
   RequestFinishAction,
@@ -67,8 +68,10 @@ type PreparedStep =
     kind: 'enter'
     messages: UserMessage[]
     startsRequestSeries?: true
+    streamGuard: ModelStreamGuard | undefined
     assembly: PromptAssembly
     selection: Readonly<ModelSelection>
+    preferred: Readonly<ModelSelection>
     /** Entries the step declared; its tool batch and program calls execute only these. */
     toolStep: ToolStep
   }
@@ -137,7 +140,7 @@ export class ReactLoopAgent implements Agent {
     public readonly id: SessionId,
     public readonly options: AgentOptions,
     public readonly session: Session,
-    projections: LoopProjections,
+    private readonly projections: LoopProjections,
     lastTurn: number,
     private readonly lifetimeSignal: AbortSignal,
   ) {
@@ -293,10 +296,17 @@ export class ReactLoopAgent implements Agent {
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": pre-step outside running phase`)
     const signal = this.phase.abort.signal
     const claimed = this.inbox.claim(target, position.turn)
-    const selection = this.model.current()
-    if (selection === undefined) {
+    const preferred = this.model.current()
+    if (preferred === undefined) {
       throw new Error(`agent "${this.id}" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection`)
     }
+    let streamGuard: ModelStreamGuard | undefined
+    const selection = await this.dispatch.waterfall(
+      'agent/step-route', { ...position, selection: preferred, signal,
+        setStreamGuard: (guard: ModelStreamGuard) => { streamGuard = guard },
+      }, () => Promise.resolve(preferred),
+    )
+    signal.throwIfAborted()
     const toolStep = ToolStep.capture(this.loopCtx.tools, this)
     const assembly = await this.loopCtx.systemPrompt.assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })
     signal.throwIfAborted()
@@ -313,7 +323,7 @@ export class ReactLoopAgent implements Agent {
     )
     signal.throwIfAborted()
     if (decision.kind === 'reject') return decision
-    return { ...decision, assembly, selection, toolStep }
+    return { ...decision, assembly, selection, preferred, toolStep, streamGuard }
   }
 
   /** Open one turn before claiming its first proposed step. */
@@ -332,6 +342,7 @@ export class ReactLoopAgent implements Agent {
     }
     phase.turn = turn
     let turnEnds: TurnEndReason | null = null
+    let restoreSelection: Readonly<ModelSelection> | undefined
     let target: InboxTarget = 'next-turn'
     try {
       while (true) {
@@ -359,7 +370,9 @@ export class ReactLoopAgent implements Agent {
         try {
           // max-tokens is sticky: once any step hits the ceiling, later steps
           // that complete normally must not downgrade the turn outcome.
-          const stepEnd = await this.step(decision)
+          if (this.projections.modelSelection().pending !== null) restoreSelection = undefined
+          if (decision.selection !== decision.preferred) restoreSelection ??= decision.preferred
+          const stepEnd = await this.step(decision, () => { restoreSelection ??= decision.preferred })
           // max-tokens stays sticky: a later completed step must not
           // downgrade the turn outcome.
           if (turnEnds === null || turnEnds.kind !== 'max-tokens') turnEnds = stepEnd
@@ -411,8 +424,12 @@ export class ReactLoopAgent implements Agent {
       this.throwError(error)
     } finally {
       try {
-        // oxlint-disable-next-line typescript/no-non-null-assertion -- every exit assigns a turn ending
-        this.session.append('turn/end', { turn, reason: turnEnds! })
+        try {
+          if (restoreSelection && this.projections.modelSelection().pending === null) this.model.select(restoreSelection)
+        } finally {
+          // oxlint-disable-next-line typescript/no-non-null-assertion -- every exit assigns a turn ending
+          this.session.append('turn/end', { turn, reason: turnEnds! })
+        }
       } catch (error: unknown) {
         this.throwError(error)
       }
@@ -425,18 +442,19 @@ export class ReactLoopAgent implements Agent {
     return true
   }
 
-  private async step(decision: Extract<PreparedStep, { kind: 'enter' }>): Promise<StepEndReason | null> {
+  private async step(decision: Extract<PreparedStep, { kind: 'enter' }>, onRouteChange: () => void): Promise<StepEndReason | null> {
     /* v8 ignore next -- private callers establish the running phase before executing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": step outside running phase`)
     const { turn, step, abort: { signal } } = this.phase
     signal.throwIfAborted()
 
     const { assembly } = decision
+    let selection = decision.selection
     let firstAttempt = true
     while (true) {
-      const { config, preparedCall } = await this.prepareRequest(turn, step, decision.selection, signal)
+      const { config, preparedCall } = await this.prepareRequest(turn, step, selection, signal)
       const currentContext = this.loopCtx.systemPrompt.refreshContext(assembly, {
-        ...assembleContextFor(this, signal), modelSelection: decision.selection,
+        ...assembleContextFor(this, signal), modelSelection: selection,
       })
       const sections = renderContextSections(currentContext)
       const context = this.runtimeContext.project(sections)
@@ -476,7 +494,12 @@ export class ReactLoopAgent implements Agent {
       let action: RequestFinishAction
       try {
         const startTime = Date.now()
-        const stream = preparedCall?.stream(request) ?? this.loopCtx.llm.stream(request)
+        const open = (requestSignal: AbortSignal) => {
+          const options = requestSignal === signal ? request
+            : markAgentLoopRequest(Object.freeze({ ...request, signal: requestSignal }))
+          return preparedCall?.stream(options) ?? this.loopCtx.llm.stream(options)
+        }
+        const stream = decision.streamGuard ? decision.streamGuard(signal, open) : open(signal)
         signal.throwIfAborted()
         live.start()
         started = true
@@ -562,6 +585,10 @@ export class ReactLoopAgent implements Agent {
           signal.throwIfAborted()
           await action.beforeResend?.()
           signal.throwIfAborted()
+          if (action.selection !== undefined) {
+            onRouteChange()
+            selection = { ...action.selection }
+          }
           continue
         }
         const finish = live.finish

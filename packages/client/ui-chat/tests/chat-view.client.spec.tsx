@@ -1596,6 +1596,15 @@ describe('ChatView', () => {
     ])
   })
 
+  it('loads an earlier turn addressed by another conversation view', async () => {
+    const h = makeHarness({ nodes: [userInTurn(8, 'third prompt', 3), assistant(9, 'reply', 3)] }, { hasMore: true })
+    h.setOutline([{ turn: 1, seq: 0, prompt: 'first', response: 'earlier reply' }])
+    const complete = vi.fn()
+    render(<h.ChatView {...h.props} viewRequest={{ view: 'chat', focus: { kind: 'turn', turn: 1 } }} completeViewRequest={complete} />)
+    await waitFor(() => { expect(h.loadThrough).toHaveBeenCalledWith(0) })
+    expect(complete).toHaveBeenCalledTimes(1)
+  })
+
   it('extends the rail with unloaded outline turns, pages on click, and falls back when nothing lands', async () => {
     const later = [userInTurn(8, 'third prompt', 3), assistant(9, 'third response', 3)]
     const h = makeHarness({ nodes: later }, { hasMore: true })

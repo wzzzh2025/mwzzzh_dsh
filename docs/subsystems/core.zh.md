@@ -449,14 +449,16 @@ type PreStepDecision =
 
 `agent/request-finish` 在每次模型请求尝试结束之后、其轮次关闭之前运行，不论结束原因。失败的尝试（`error` 或 `aborted`）此时已记为 `assistant/attempt`；其他尝试要等 listener 返回后才写入日志。payload 描述这次尝试：请求的调用配置、它在 `agent/assistant-stream` 中的 id、适配器报告的用量，以及 loop 发出请求和读完其流的时刻。listener 可以在轮次的 signal 仍然存活时修复持久状态或 await 策略工作。listener 返回 `{ kind: 'retry' }` 且不调用 `next()`，即丢弃这次尝试并重发该步骤的请求；对自己不处理的结束原因则调用 `next()`。动作带 `beforeResend` 时，loop 先把被丢弃的尝试写入日志，等待该回调，再重发请求；尝试未失败时，重发请求所依赖的 Session 变更（例如压缩）放在这里，回调 reject 则轮次失败。默认的 `undefined` 会让失败保持终态，让其他尝试成为该步骤的助手消息。listener 处理未失败的尝试期间轮次被取消时，loop 把其文本与推理保留为一条中断的 `assistant/message`；listener 抛出时，loop 把该尝试记为 `assistant/attempt`，轮次以 listener 的错误失败。
 
+本地扩展允许监听器返回 `selection`，为当前轮次指定重试模型。轮次结束时恢复原选择，用户新选的模型优先。
+
 ```ts type-equiv
 /**
  * Action returned by a listener that decides what follows one finished model-request attempt.
  * With `beforeResend`, the loop logs the discarded attempt, awaits the callback, and then
  * sends the request again; a rejection fails the turn. The callback does not run once the
- * turn is cancelled.
+ * turn is cancelled. A selection binds a fallback route for the current turn.
  */
-type RequestFinishAction = { kind: 'retry'; beforeResend?: () => Promise<void> } | undefined
+type RequestFinishAction = { kind: 'retry'; beforeResend?: () => Promise<void>; selection?: Readonly<ModelSelection> } | undefined
 ```
 
 ```ts type-equiv

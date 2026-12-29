@@ -302,10 +302,11 @@ export function apply(ctx: Context): void {
     ctx.on('goal/changed', ({ agent, change }) => {
       const state = stateFor(agent)
       state.needsCheckpoint = true
-      // A host-initiated pause stops goal execution: abort the live turn so the
-      // model cannot keep acting or resume in the same turn. A model-initiated
-      // pause (update_goal inside its own turn) finishes normally.
-      if (change.operation === 'pause' && agent.status === 'running'
+      // Human completion and clear may stop only the driver's admitted work.
+      // Model-originated transitions still get their normal wrap-up step.
+      const endingRound = (change.operation === 'complete' || change.operation === 'clear')
+        && state.attempt?.phase === 'admitted'
+      if ((change.operation === 'pause' || endingRound) && agent.status === 'running'
         && ctx.agents.currentInitiator() !== agent) {
         agent.cancel({ kind: 'user' }, { keepInbox: true })
       }

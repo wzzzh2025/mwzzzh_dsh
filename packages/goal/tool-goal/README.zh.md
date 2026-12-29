@@ -29,13 +29,14 @@ kind: "package-reference"
 
 ### 工具
 
-三个工具都返回相同的紧凑 JSON——没有当前 goal 时为 `{ goal: null }`，否则返回 goal 的 id、revision、目标、phase、已开始 Round、Round 上限、可选的 blocker reason 与续行是否已启用——与 Native 调用方已经渲染的内容一致。
+三个基础工具返回相同的目标和激活状态。可选的检查点工具返回本次记录的回执。
 
 | 工具 | 作用 |
 |---|---|
 | `get_goal()` | 读取当前 goal；没有当前 goal 时返回 `null` |
 | `create_goal(objective, max_goal_rounds?)` | 根据人类直接发起的顶层轮次创建一个 goal |
 | `update_goal(goal_id, revision, action, objective?, max_goal_rounds?, blocked_reason?)` | 对精确 goal revision 执行 `edit`、`pause`、`resume`、`complete` 或 `blocked` |
+| `goal_checkpoint(action, detail, return_to?)` | 开启 `reviewGoals` 后，用 `plan` 记录验收条件，`enter` 记录依赖和返回点，`return` 记录结论并回到上层 |
 
 在 `update_goal` 之前调用 `get_goal`，并复制精确的 `goal_id` 与 `revision`；所有调用都互斥，因此模型排序的批次能观察到更早变更及其新 revision。`objective` 和 `max_goal_rounds` 仅影响 `edit`，所有其他 action 均忽略它们。`blocked_reason` 在 `blocked` 时必填且非空，并以稳定代码 `model-reported` 持久化，所有其他 action 均忽略它。被忽略的字段不能改变目标、轮数上限或阻塞原因。声明的类型、权限和精确 revision 校验仍然生效。对于 `edit`，目标为空字符串、轮数上限为零时视为省略，且至少需要一个有效替换值。
 
@@ -48,7 +49,11 @@ kind: "package-reference"
     blockedAfterConsecutiveRounds: 3
 ```
 
-该值必须是正的安全整数。它既提供模型自行报告阻塞的硬下限，也决定模型指引中指明的数值。生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tool-goal)是每个受支持字段的穷尽式真源。
+`blockedAfterConsecutiveRounds` 必须是正的安全整数。Web 的 standard、cordis 和 ptc 预设还会开启 `reviewGoals`，该选项在其他组合中默认关闭。
+
+启用独立验收后，插件启动时分别从 DSH_HOME/policies/completion-review.md 和 DSH_HOME/policies/blocker-review.md 读取可选的完成及阻塞判据。重试完成验收沿用完成判据。请使用绝对路径的个人目录。有效正文最多 8000 个字符，会发送给当前评审模型，请勿写入凭据。
+
+开启复核后，单独提交 `update_goal`。申请完成前先解决未关闭的分支和待办，`report` 按验收条件逐行填写，例如 `1=已核实的结果`。申请阻塞时，在 `report` 记录尝试，在 `alternatives` 说明剩余办法。系统额外调用本轮模型，在无工具的独立上下文中复核用户要求和会话证据节选。复核可能产生费用，也可能误判。没有新进展且多次复核未通过时，目标可因 `review-limit` 进入阻塞状态。
 
 ### 权限规则
 

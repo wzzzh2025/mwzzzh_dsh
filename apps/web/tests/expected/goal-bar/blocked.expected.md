@@ -1,4 +1,5 @@
 - text: Blocked Goal retry with the edited plan
+- button "Mark goal complete"
 - button "Edit goal"
 - button "Clear goal"
 - button "Resume goal"

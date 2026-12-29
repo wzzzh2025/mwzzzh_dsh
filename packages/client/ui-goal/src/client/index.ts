@@ -139,6 +139,8 @@ export function apply(ctx: ClientContext): void {
           if (ref === undefined) return noCurrentGoal
           return await ctx.remote.goals.resume(sessionId, ref)
         },
+        onComplete: ref => ctx.remote.goals.complete(sessionId, ref),
+        onRetryReview: ref => ctx.remote.goals.retryReview(sessionId, ref),
         onClear: async () => {
           const ref = refOf(sessionId)
           if (ref === undefined) return noCurrentGoal

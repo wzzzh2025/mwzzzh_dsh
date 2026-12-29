@@ -67,6 +67,8 @@ The loop implements `Agent` and registers `AgentFactory.start` on `ctx.agents`. 
 
 ### Request headers and adapter defaults
 
+The `agent/step-route` waterfall receives the current choice before assembly. A retry can select a temporary route through `agent/request-finish`. At turn end the loop restores the original selection unless a new choice is pending.
+
 Before prompt assembly, the loop calls `agent.model.current()` and captures provider, model, and optional explicit reasoning effort for the step and its retries. `AssembleContext.modelSelection` and `agent/pre-step.modelSelection` carry that selection; prompt variables use its route, and omitted effort uses adapter defaults. The deprecated `agent/request` hook remains available to existing listeners and may replace other controls such as sampling. Changing provider or model, or adding, changing, or clearing reasoning effort rejects the step before input is committed. A later recorded choice applies to the next step, including a tool continuation in the same turn.
 
 After `agent/request`, `ctx.llm.prepareCall()` validates adapter-owned fields and resolves reasoning-effort and output-token defaults under the active turn signal. The loop retains that exact adapter through resolution, `request/header` logging, and dispatch. It writes a full header for the first request, a changed envelope (config or tools — the prompt is not part of the header), an explicit message-series start, a request after a surface replacement or image-offload decision, and resume; unchanged steps, retries, and ordinary later turns in the same series inherit the latest header, and an in-history prompt append is not a replacement, so the request that follows it inherits the header too. Beside the header, the loop logs `request/context` — provider, model, `contextWindow`, and the route's `systemPromptUpdate` mode from `prepareCall()` — only when one of those differs from the latest snapshot. Before the next waterfall, the loop removes adapter-default fields so the current route resolves them again, while explicit settings persist. An unhandled route still fails with `NO_ADAPTER`.
@@ -112,6 +114,8 @@ The runtime-context projection compares the ordered names and text in committed 
 `turn/end` declares `TurnEndCancelCause`; cancellation records a fresh `AgentCancelCause` there, retaining the caller's `kind` and the hook's `reason` text. The live `AbortSignal.reason` remains the caller's object, which a transport may extend — Node's fetch assigns a `stack` onto it — so the copy keeps that trace out of the log and keeps the ending appendable.
 
 Every finished model-request attempt enters `agent/request-finish`; final adapter selection, dispatch, and iteration failures arrive as `error` or `aborted` finishes. A handling listener returns `{ kind: 'retry' }` without calling `next()`; an unhandled failure is terminal, and any other unhandled attempt becomes the step's assistant message. Middleware, result-processing, tool, and other extension failures remain thrown and close the turn directly — plugin failure ends the turn, not the loop. Undispatched model tool calls after cancellation receive synthetic `tool/call` plus `ABORTED_BEFORE_DISPATCH` result pairs.
+
+A local listener can return `selection` to retry on a fallback model for this turn. The loop restores the original selection at turn end unless a newer choice is pending.
 
 <a id="returned-input"></a>
 

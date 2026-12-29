@@ -30,7 +30,7 @@ describe('web e2e: goal bar clear convergence', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
-    browser = await chromium.launch()
+    browser = await chromium.launch(process.env.LOCAL_CHROME ? { channel: 'chrome' } : {})
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
@@ -147,6 +147,28 @@ describe('web e2e: goal bar clear convergence', () => {
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   }, 60_000)
+
+  it('confirms delivery from a legacy review hold without starting another round', async () => {
+    for (const existing of scaffold.ctx.agents.list()) {
+      const current = scaffold.ctx.goals.get(existing)
+      if (current) scaffold.ctx.goals.clear(existing, current)
+    }
+    const input = page.locator('[data-composer-input]')
+    await input.fill('/goal delivered')
+    await input.press('Enter')
+    const bar = page.locator('[data-goal-bar]')
+    await bar.getByText('delivered', { exact: true }).waitFor({ timeout: 10_000 })
+    const agent = scaffold.ctx.agents.list()[0]!
+    const active = scaffold.ctx.goals.get(agent)!
+    scaffold.ctx.goals.block(agent, active, { code: 'review-limit', message: 'review unavailable' })
+    await bar.getByRole('button', { name: 'Retry review only' }).waitFor({ timeout: 10_000 })
+    await bar.getByRole('button', { name: 'Mark goal complete' }).click()
+    expect(scaffold.ctx.goals.get(agent)?.phase).toBe('blocked')
+    await bar.getByRole('button', { name: 'Confirm completion' }).click()
+    await bar.waitFor({ state: 'hidden', timeout: 10_000 })
+    expect(scaffold.ctx.goals.get(agent)).toMatchObject({ phase: 'complete', roundsStarted: 0 })
+    expect(tripwire.pageErrors).toEqual([])
+  })
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
     await assertFixtureInventory(SNAPSHOT_DIR, ['active.expected.md', 'blocked.expected.md', 'inactive.expected.md'])

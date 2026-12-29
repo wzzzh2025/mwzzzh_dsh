@@ -597,6 +597,37 @@
     - id: ui-trajectory
       name: '@deepseek-ai/dsh-client-ui-trajectory'
 
+    # Local routes and settings must be available before a Session opens.
+    - id: skill-manager
+      name: '@deepseek-ai/dsh-skill-manager'
+    - id: ui-skill-manager
+      name: '@deepseek-ai/dsh-client-ui-skill-manager'
+    - id: ui-composer-context
+      name: '@deepseek-ai/dsh-client-ui-composer-context'
+    - id: ui-session-timeline
+      name: '@deepseek-ai/dsh-client-ui-session-timeline'
+    - id: ui-context-dashboard
+      name: '@deepseek-ai/dsh-client-ui-context-dashboard'
+    - id: memory-protocol
+      name: '@deepseek-ai/dsh-memory-protocol'
+      config:
+        enabled: false
+        goalAnchor: true
+    - id: ui-memory-protocol
+      name: '@deepseek-ai/dsh-client-ui-memory-protocol'
+    - id: failover-queue
+      name: '@deepseek-ai/dsh-failover-queue'
+      config:
+        recoveryMinutes: 30
+        primaryRetries: 2
+        fallbackRetries: 1
+    - id: ui-failover-queue
+      name: '@deepseek-ai/dsh-client-ui-failover-queue'
+    - id: git-sidebar
+      name: '@deepseek-ai/dsh-git-sidebar'
+    - id: ui-sidebar-git
+      name: '@deepseek-ai/dsh-client-ui-sidebar-git'
+
 # ── the agent plane moves behind agent presets ─────────────────────────────
 #
 # Every row below composes what ONE agent contributes to the host registries:

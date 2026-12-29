@@ -95,6 +95,8 @@ async function bench(options: {
     edit: answer(`${prefix}/edit`, { ref }),
     pause: answer(`${prefix}/pause`, { ref }),
     resume: answer(`${prefix}/resume`, { ref }),
+    complete: answer(`${prefix}/complete`, ref),
+    retryReview: answer(`${prefix}/retryReview`, ref),
     clear: answer(`${prefix}/clear`, ref),
   })
   let activeGoals: ReturnType<typeof goals> | undefined = goals('goals')
@@ -131,6 +133,8 @@ async function bench(options: {
     get edit() { return activeGoals?.edit },
     get pause() { return activeGoals?.pause },
     get resume() { return activeGoals?.resume },
+    get complete() { return activeGoals?.complete },
+    get retryReview() { return activeGoals?.retryReview },
     get clear() { return activeGoals?.clear },
   })
   await ctx.plugin(SlotRegistry).await()
@@ -255,6 +259,17 @@ describe('ui-goal browser plugin', () => {
     expect(b.calls[3]?.args).toEqual(['s1', ref])
   })
 
+  it('uses the displayed revision when confirming or retrying review', async () => {
+    const b = await bench({ projection: makeProjection(5) })
+    await b.fiber.await()
+    const verbs = b.entry()!.inject!(sid('s1'))
+    const { id, revision } = makeProjection(4).goal
+    await verbs.onRetryReview({ id, revision })
+    await verbs.onComplete({ id, revision })
+    expect(b.calls.map(c => c.method)).toEqual(['goals/retryReview', 'goals/complete'])
+    expect(b.calls.map(c => c.args)).toEqual([['s1', { id, revision }], ['s1', { id, revision }]])
+  })
+
   it('verbs read a remounted Remote namespace at action time', async () => {
     const b = await bench({ projection: makeProjection() })
     await b.fiber.await()
@@ -347,6 +362,8 @@ describe('GoalDock adapter', () => {
       onEdit: () => Promise.resolve({ ok: true, value: undefined }),
       onPause: () => Promise.resolve({ ok: true, value: undefined }),
       onResume: () => Promise.resolve({ ok: true, value: undefined }),
+      onComplete: () => Promise.resolve({ ok: true, value: undefined }),
+      onRetryReview: () => Promise.resolve({ ok: true, value: undefined }),
       onClear: () => Promise.resolve({ ok: true, value: undefined }),
     }
     const t = makeTranslate(zh, commonZh)
@@ -374,6 +391,8 @@ describe('GoalDock adapter', () => {
       onEdit: () => Promise.resolve({ ok: true, value: undefined }),
       onPause: () => Promise.resolve({ ok: true, value: undefined }),
       onResume: () => Promise.resolve({ ok: true, value: undefined }),
+      onComplete: () => Promise.resolve({ ok: true, value: undefined }),
+      onRetryReview: () => Promise.resolve({ ok: true, value: undefined }),
       onClear: () => Promise.resolve({ ok: true, value: undefined }),
     }
     const t = makeTranslate(zh, commonZh)

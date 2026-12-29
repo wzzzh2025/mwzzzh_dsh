@@ -29,13 +29,14 @@ Mount `dsh-tool-goal` beside the goal service when the model should create and u
 
 ### Tools
 
-All three tools return the same compact JSON — `{ goal: null }` when no goal is current, otherwise the goal's id, revision, objective, phase, rounds started, round cap, optional blocker reason, and whether continuation is armed — matching what Native callers already render.
+The three basic tools return the same compact goal and activation data. The optional checkpoint tool returns a receipt.
 
 | Tool | What it does |
 |---|---|
 | `get_goal()` | Reads the current goal, or `null` when none is current |
 | `create_goal(objective, max_goal_rounds?)` | Creates one goal from a direct top-level human turn |
 | `update_goal(goal_id, revision, action, objective?, max_goal_rounds?, blocked_reason?)` | `edit`, `pause`, `resume`, `complete`, or `blocked` on the exact goal revision |
+| `goal_checkpoint(action, detail, return_to?)` | With `reviewGoals`, record outcomes with `plan`, enter a dependency with `enter` and record the finding with `return` |
 
 Call `get_goal` before `update_goal` and copy the exact `goal_id` and `revision`; all calls are exclusive, so a model-ordered batch observes earlier mutations and their new revisions. `objective` and `max_goal_rounds` affect only `edit` and are ignored for all other actions. `blocked_reason` is required and non-empty for `blocked`, persisted with the stable code `model-reported`, and ignored for all other actions. Ignored fields cannot change the objective, round cap, or blocker reason. Declared types, authority, and exact-revision checks still apply. For `edit`, exact empty-string objectives and zero round caps count as omitted, and at least one meaningful replacement is required.
 
@@ -48,7 +49,11 @@ Call `get_goal` before `update_goal` and copy the exact `goal_id` and `revision`
     blockedAfterConsecutiveRounds: 3
 ```
 
-The value must be a positive safe integer. It supplies both the hard lower bound on model self-blocking and the number named in model guidance. The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-tool-goal) is the exhaustive source for every accepted field.
+`blockedAfterConsecutiveRounds` must be a positive safe integer. The Web standard, cordis and ptc presets also enable `reviewGoals`. Elsewhere this option defaults to false.
+
+When review is enabled, the plugin reads optional criteria at startup from DSH_HOME/policies/completion-review.md for completion (including retries) and DSH_HOME/policies/blocker-review.md for blockers. Use an absolute profile path. The verifier receives the selected text (up to 8000 characters). Keep credentials out.
+
+With review on, submit `update_goal` alone. For completion, provide one `report` line such as `1=verified result` per criterion. Resolve open dependencies and unfinished todos first. For blocking, include attempts in `report` and explain remaining options in `alternatives`. The same model receives an additional tool-free review request with user requirements and excerpts from the session. This can incur charges. Review can miss mistakes. Repeated unsuccessful reviews without new work can block the Goal with `review-limit`.
 
 ### Authority rules
 

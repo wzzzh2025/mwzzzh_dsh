@@ -58,3 +58,26 @@ native/system/test/bin/
 /Heap.*.heapsnapshot
 /report.*.json
 /review-*.html
+
+# Local profiles, work logs and device-specific launchers
+/memory/
+/data/
+/profiles/
+/policies/
+/skills/
+/private/
+/.dsh/
+/DSHNext/
+/backups/
+/out/
+/启动DSH*.bat
+/scripts/start-dsh-remote.ps1
+/lefthook-local.yml
+/fork/__pycache__/
+.env
+.env.local
+*.p12
+*.pfx
+*.jks
+*.key
+*.keystore

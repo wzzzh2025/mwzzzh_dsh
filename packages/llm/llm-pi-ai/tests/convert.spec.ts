@@ -969,6 +969,9 @@ describe('mapStopReason / mapUsage', () => {
     ['upstream_error: upstream SSE stream failed', undefined, 'TRANSPORT'],
     ['Error Code upstream_error: upstream SSE stream failed', undefined, 'TRANSPORT'],
     ['upstream SSE stream failed', undefined, 'TRANSPORT'],
+    ['服务暂时不可用，请稍后重试。 (request_id: example)', undefined, 'SERVER'],
+    ['服务暂时不可用，密钥无效', undefined, 'PI_AI_ERROR'],
+    ['404 service temporarily unavailable', undefined, 'PI_AI_ERROR'],
     ['400 decoded body exceeds 50331648 bytes', undefined, CONTEXT_WINDOW_EXCEEDED_CODE],
   ] as const)('maps the provider failure %s', (errorMessage, rawStopReason, code) => {
     expect(mapStopReason(assistant({ stopReason: 'error', errorMessage, ...rawStopReason === undefined ? {} : { rawStopReason } })))

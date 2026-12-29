@@ -14,10 +14,12 @@ import { createUserMessage } from '@deepseek-ai/dsh-llm'
 export const name = 'command-goal'
 export const inject = ['commands', 'goals']
 
-const USAGE = 'Usage: /goal [<objective>|clear|edit <objective>|pause|resume]'
+const USAGE = 'Usage: /goal [<objective>|status|clear|edit <objective>|pause|resume|complete|retry]'
 
 type GoalCommand =
   | { readonly kind: 'show' }
+  | { readonly kind: 'complete' }
+  | { readonly kind: 'retry' }
   | { readonly kind: 'create'; readonly objective: string }
   | { readonly kind: 'edit'; readonly objective: string }
   | { readonly kind: 'invalid-edit' }
@@ -37,6 +39,9 @@ function parseGoalCommand(rawInput: string): GoalCommand {
   const input = rawInput.trim()
   if (input.length === 0) return { kind: 'show' }
   const control = input.toLowerCase()
+  if (control === 'status') return { kind: 'show' }
+  if (control === 'complete') return { kind: 'complete' }
+  if (control === 'retry') return { kind: 'retry' }
   if (control === 'clear') return { kind: 'clear' }
   if (control === 'pause') return { kind: 'pause' }
   if (control === 'resume') return { kind: 'resume' }
@@ -91,6 +96,8 @@ function renderGoal(title: string, goal: GoalView): CommandResult {
       `Rounds: ${goal.roundsStarted}/${goal.maxGoalRounds}`,
       `Activation: ${goal.activation}`,
       '',
+      ...goal.phase === 'complete' ? [] : ['Confirm delivery manually with /goal complete.'],
+      ...reason?.code === 'review-pending' || reason?.code === 'review-limit' ? ['Recheck the existing report with /goal retry.'] : [],
       `Commands: ${commandHint(goal)}`,
     ].join('\n'),
   }
@@ -124,7 +131,7 @@ function submitObjectiveAttachments(invocation: CommandInvocation): void {
 }
 
 /** Execute one parsed human command through the domain that owns persistence. */
-function executeGoalCommand(ctx: Context, invocation: CommandInvocation): CommandResult {
+async function executeGoalCommand(ctx: Context, invocation: CommandInvocation): Promise<CommandResult> {
   const command = parseGoalCommand(invocation.rawInput)
   if (invocation.attachments.length > 0 && command.kind !== 'create' && command.kind !== 'edit') {
     return {
@@ -139,6 +146,17 @@ function executeGoalCommand(ctx: Context, invocation: CommandInvocation): Comman
         return current === undefined
           ? { kind: 'success', text: `No goal is currently set.\n${USAGE}` }
           : renderGoal('Goal', current)
+      case 'complete':
+        if (!current) return missingGoal('complete')
+        return renderGoal('Goal confirmed by user', ctx.goals.complete(invocation.agent, goalRef(current)))
+      case 'retry':
+        if (!current) return missingGoal('retry')
+        try {
+          return renderGoal('Goal verified', await ctx.goals.retryReview(invocation.agent, goalRef(current)))
+        } catch (error) {
+          if (error instanceof GoalError && error.code === 'GOAL_STATE_CORRUPT') throw error
+          return { kind: 'error', text: 'Review did not complete. ' + (error instanceof Error ? error.message : 'Check /goal status.') }
+        }
       case 'invalid-edit':
         return { kind: 'error', text: `Goal editing requires a replacement objective.\n${USAGE}` }
       case 'create': {
@@ -194,7 +212,7 @@ export function apply(ctx: Context): void {
     definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-command-goal'),
     name: 'goal',
     description: 'Set or view the goal for a long-running task',
-    input: { hint: '[<objective>|clear|edit <objective>|pause|resume]', attachments: true },
+    input: { hint: '[<objective>|status|clear|edit <objective>|pause|resume|complete|retry]', attachments: true },
     handler: invocation => executeGoalCommand(ctx, invocation),
   })
 }

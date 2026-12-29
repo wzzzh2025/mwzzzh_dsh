@@ -9,7 +9,7 @@
 
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { GoalActivation, GoalId } from '@deepseek-ai/dsh-goal/client'
+import type { GoalActivation, GoalId, GoalRef } from '@deepseek-ai/dsh-goal/client'
 
 /**
  * The one failure the strip reports without a wire call: the session projects
@@ -55,6 +55,10 @@ export interface GoalBarActions {
   onPause: () => Promise<GoalActionResult>
   /** Resume a paused goal. */
   onResume: () => Promise<GoalActionResult>
+  /** Confirm completion of the exact goal displayed in the strip. */
+  onComplete: (ref: GoalRef) => Promise<GoalActionResult>
+  /** Re-evaluate evidence without running another agent turn. */
+  onRetryReview: (ref: GoalRef) => Promise<GoalActionResult>
   /** Clear the current goal (tombstone). */
   onClear: () => Promise<GoalActionResult>
 }

@@ -73,14 +73,12 @@
 }
 
 .error {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--dsw-alias-state-error-primary);
   font-size: 12px;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---- Inline edit form ---- */
@@ -129,4 +127,43 @@
 .iconBtn:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.textBtn {
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.textBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bar:has(.error) {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+@media (max-width: 560px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .iconBtn, .textBtn { min-height: 36px; }
+  .iconBtn { width: 36px; }
 }

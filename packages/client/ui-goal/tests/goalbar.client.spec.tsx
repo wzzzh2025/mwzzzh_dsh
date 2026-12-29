@@ -29,11 +29,28 @@ function makeActions() {
     onEdit: vi.fn<GoalBarActions['onEdit']>(() => Promise.resolve({ ok: true, value: undefined })),
     onPause: vi.fn<GoalBarActions['onPause']>(() => Promise.resolve({ ok: true, value: undefined })),
     onResume: vi.fn<GoalBarActions['onResume']>(() => Promise.resolve({ ok: true, value: undefined })),
+    onComplete: vi.fn<GoalBarActions['onComplete']>(() => Promise.resolve({ ok: true, value: undefined })),
+    onRetryReview: vi.fn<GoalBarActions['onRetryReview']>(() => Promise.resolve({ ok: true, value: undefined })),
     onClear: vi.fn<GoalBarActions['onClear']>(() => Promise.resolve({ ok: true, value: undefined })),
   } satisfies GoalBarActions
 }
 
 describe('GoalBar', () => {
+  it('retries only the review, unlocks on rejection, and requires confirmation for manual completion', async () => {
+    const actions = makeActions()
+    actions.onRetryReview.mockRejectedValueOnce(new Error('disconnect'))
+    const goal = makeGoal({ phase: 'blocked', blockedReason: { code: 'review-pending', message: 'retry' } })
+    render(<GoalBar goal={goal} {...actions} t={t} />)
+    fireEvent.click(screen.getByText(zh['action.retry']))
+    await screen.findByRole('alert')
+    expect(actions.onRetryReview).toHaveBeenCalledWith({ id: goal.id, revision: 1 })
+    expect(actions.onResume).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: zh['action.complete'] }))
+    expect(actions.onComplete).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText(zh['action.confirm']))
+    await waitFor(() => { expect(actions.onComplete).toHaveBeenCalledWith({ id: goal.id, revision: 1 }) })
+  })
+
   it('renders nothing while loading, absent, or when the goal is complete', () => {
     const actions = makeActions()
     const loading = render(<GoalBar goal={undefined} {...actions} t={t} />)
@@ -149,7 +166,7 @@ describe('GoalBar', () => {
   it('active goal: the pause action follows edit and clear, and pauses', () => {
     const actions = makeActions()
     render(<GoalBar goal={makeGoal()} activation="armed" {...actions} t={t} />)
-    expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['编辑目标', '清除目标', '暂停目标'])
+    expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['标记为已完成', '编辑目标', '清除目标', '暂停目标'])
     fireEvent.click(screen.getByRole('button', { name: '暂停目标' }))
     expect(actions.onPause).toHaveBeenCalledTimes(1)
   })
@@ -157,7 +174,7 @@ describe('GoalBar', () => {
   it('active goal with unknown activation: keeps a disabled pause after edit and clear', () => {
     const actions = makeActions()
     render(<GoalBar goal={makeGoal()} {...actions} t={t} />)
-    expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['编辑目标', '清除目标', '暂停目标'])
+    expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['标记为已完成', '编辑目标', '清除目标', '暂停目标'])
     expect(screen.getByRole('button', { name: '暂停目标' }).hasAttribute('disabled')).toBe(true)
   })
 
@@ -175,7 +192,7 @@ describe('GoalBar', () => {
     const actions = makeActions()
     render(<GoalBar goal={makeGoal({ phase: 'paused' })} {...actions} t={t} />)
     expect(screen.getByText('已暂停的目标')).toBeTruthy()
-    expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['编辑目标', '清除目标', '恢复目标'])
+    expect(screen.getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['标记为已完成', '编辑目标', '清除目标', '恢复目标'])
     fireEvent.click(screen.getByRole('button', { name: '恢复目标' }))
     expect(actions.onResume).toHaveBeenCalledTimes(1)
   })

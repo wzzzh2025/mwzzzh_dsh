@@ -35,36 +35,59 @@ function activeLabel(activation: GoalActivation | undefined, t: TranslateNS<'goa
   return t(PHASE_LABELS.active)
 }
 
-export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, t }: GoalBarProps & PropsLocale<'goal'>) {
+export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, onComplete, onRetryReview, t }: GoalBarProps & PropsLocale<'goal'>) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
+  const reviewRef = useRef<symbol | undefined>(undefined)
   const [actionError, setActionError] = useState<string | null>(null)
   const [clearedGoalId, setClearedGoalId] = useState<GoalSnapshot['id'] | null>(null)
-  const pendingRef = useRef(false)
-
-  // A new goal identity (cleared/completed/replaced externally) invalidates the local edit
-  // state: without the reset a surviving draft's Enter would write over the NEW goal.
-  const goalId = goal?.id
+  const pendingRef = useRef<symbol | undefined>(undefined)
+  const [confirming, setConfirming] = useState(false)
   useEffect(() => {
+    setConfirming(false)
     setEditing(false)
+    pendingRef.current = undefined
+    reviewRef.current = undefined
+    setReviewing(false)
+    setPending(false)
     setActionError(null)
-    setClearedGoalId(null)
-  }, [goalId])
+  }, [goal?.id, goal?.revision])
+
+  useEffect(() => { setClearedGoalId(null) }, [goal?.id])
 
   // React state disables the controls on the next render; the ref closes the
   // same-render window so rapid clicks cannot submit the same CAS twice.
-  const runAction = useCallback(async (action: () => Promise<GoalActionResult>): Promise<GoalActionResult | undefined> => {
-    if (pendingRef.current) return undefined
-    pendingRef.current = true
-    setPending(true)
+  const runAction = useCallback(async (action: () => Promise<GoalActionResult>, review = false): Promise<GoalActionResult | undefined> => {
+    if (pendingRef.current || (review && reviewRef.current)) return undefined
+    // A slow verifier must never lock the human out of completing or clearing a Goal.
+    const owner = review ? reviewRef : pendingRef
+    const setBusy = review ? setReviewing : setPending
+    const ticket = Symbol()
+    owner.current = ticket
+    setBusy(true)
+    setConfirming(false)
     setActionError(null)
-    const result = await action()
-    pendingRef.current = false
-    setPending(false)
-    if (!result.ok) setActionError(`${result.error.message} (${result.error.code})`)
-    return result
-  }, [])
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const result = await Promise.race([action(), new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), review ? 105_000 : 15_000)
+      })])
+      if (owner.current !== ticket) return undefined
+      if (!result.ok) setActionError(`${result.error.message} (${result.error.code})`)
+      return result
+    } catch {
+      if (owner.current === ticket) setActionError(t('action.failed'))
+      return undefined
+    } finally {
+      clearTimeout(timer)
+      if (owner.current === ticket) {
+        owner.current = undefined
+        setBusy(false)
+      }
+    }
+  }, [t])
 
   const handleEdit = useCallback(async () => {
     const trimmed = draft.trim()
@@ -126,7 +149,9 @@ export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, 
   }
 
   const title = goal.phase === 'blocked' ? goal.blockedReason?.message : undefined
-  const label = goal.phase === 'active' ? activeLabel(activation, t) : t(PHASE_LABELS[goal.phase])
+  const ref = { id: goal.id, revision: goal.revision }
+  const canRetry = goal.phase === 'blocked' && ['review-pending', 'review-limit'].includes(goal.blockedReason?.code ?? '')
+  const label = canRetry ? t('phase.review') : goal.phase === 'active' ? activeLabel(activation, t) : t(PHASE_LABELS[goal.phase])
   const resume = goal.phase !== 'active' || activation === 'disarmed'
   const toggleLabel = t(resume ? 'action.resume' : 'action.pause')
   return (
@@ -137,12 +162,29 @@ export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, 
         <span className={css.objective}>{goal.objective}</span>
         {actionError !== null && <span className={css.error} role="alert">{actionError}</span>}
         <div className={css.actions}>
+          {canRetry && !confirming && (
+            <button type="button" className={css.textBtn} disabled={pending || reviewing} aria-busy={reviewing}
+              onClick={() => { void runAction(() => onRetryReview(ref), true) }}>{t('action.retry')}</button>
+          )}
+          {confirming ? (
+            <>
+              <button type="button" className={css.textBtn} disabled={pending}
+                onClick={() => { void runAction(() => onComplete(ref)) }}>{t('action.confirm')}</button>
+              <button type="button" className={css.iconBtn} aria-label={t('action.back')}
+                onClick={() => { setConfirming(false) }}><IconCloseOutlineRegular size={14} /></button>
+            </>
+          ) : (
+            <Tooltip portal label={t('action.complete')} side="bottom" delayMs={500}>
+              <button type="button" className={css.iconBtn} disabled={pending} aria-label={t('action.complete')}
+                onClick={() => { setConfirming(true) }}><IconCheckOutlineRegular size={14} /></button>
+            </Tooltip>
+          )}
           <Tooltip portal label={t('action.edit')} side="bottom" delayMs={500}>
             <button
               type="button"
               className={css.iconBtn}
               disabled={pending}
-              onClick={() => { setDraft(goal.objective); setEditing(true) }}
+              onClick={() => { setConfirming(false); setDraft(goal.objective); setEditing(true) }}
               aria-label={t('action.edit')}
             >
               <IconEditOutlineRegular size={14} />
@@ -179,7 +221,7 @@ export type GoalDockProps =
 
 /** Dock adapter: overlays process-local activation on the durable goal projection. */
 export function GoalDock({
-  useProjection, useGoalActivation, onEdit, onPause, onResume, onClear, t,
+  useProjection, useGoalActivation, onEdit, onPause, onResume, onClear, onComplete, onRetryReview, t,
 }: GoalDockProps) {
   const projection = useProjection('goal')
   const goal = projection === undefined || projection === null ? projection : projection.goal
@@ -197,6 +239,8 @@ export function GoalDock({
       onPause={onPause}
       onResume={onResume}
       onClear={onClear}
+      onComplete={onComplete}
+      onRetryReview={onRetryReview}
       t={t}
     />
   )

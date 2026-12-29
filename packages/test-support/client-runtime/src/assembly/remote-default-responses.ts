@@ -24,6 +24,8 @@ export const remoteDefaultResponses: RemoteTable = {
     'remoteConnection/loginUrl': { ok: false, error: { code: 'remote-connection/token-unavailable', message: 'Token login is not enabled for this Host.', details: {} } },
     // Device Hub reports the available page details after browser presence opens.
     'deviceHub/reportBrowserDetails': ok(undefined),
+    // ui-composer-context reads the configurable providers on boot and reconnect.
+    'llm/listConfigurableProviders': ok([]),
     // ui-model-selection `ModelDirectoryResolver` constructor.
     'models/catalog': ok({
       default: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },

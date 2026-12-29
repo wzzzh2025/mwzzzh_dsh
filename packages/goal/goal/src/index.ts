@@ -242,6 +242,7 @@ export class GoalService extends TypertRemoteService {
   })
 
   private readonly resolved: ResolvedConfig
+  private readonly reviewJobs = new WeakMap<Agent, AbortController>()
   private readonly runtimeStates = new WeakMap<Session, GoalRuntimeState>()
 
   private goalProjectionHandle!: ProjectionHandle<GoalProjectionState>
@@ -256,6 +257,9 @@ export class GoalService extends TypertRemoteService {
   protected async [Service.init](): Promise<void> {
     const ctx = this.ctx
     this.goalProjectionHandle = await ctx.sessionProjections.register(goalProjectionDefinition)
+    ctx.on('agent/disposed', ({ agent }) => { this.reviewJobs.get(agent)?.abort() })
+    ctx.on('goal/changed', ({ agent }) => { this.reviewJobs.get(agent)?.abort() })
+    ctx.on('agent/inbox/inserted', ({ agent }) => { this.reviewJobs.get(agent)?.abort() })
     ctx.on('agent/created', ({ agent }) => {
       this.setActivation(agent.session, 'disarmed')
     })
@@ -382,6 +386,35 @@ export class GoalService extends TypertRemoteService {
       )
     }
     return this.commitCurrent(agent, currentState, runtime, 'resume', this.withPhase(current, 'active'), 'armed')
+  }
+
+  /** Recheck a previously submitted report without starting a work round.
+   * @param agent - live owner of the submission.
+   * @param ref - exact review hold selected by the user.
+   * @returns the confirmed goal only after an affirmative verdict.
+   */
+  @Remote('retryReview')
+  async retryReview(agent: Agent, ref: GoalRef): Promise<GoalView> {
+    const goal = this.get(agent)
+    if (!goal || goal.id !== ref.id || goal.revision !== ref.revision || goal.phase !== 'blocked'
+      || !['review-pending', 'review-limit'].includes(goal.blockedReason?.code ?? '')
+      || agent.status !== 'idle' || agent.inbox.nextStep.length || agent.inbox.nextTurn.length || this.reviewJobs.has(agent)) {
+      throw new GoalError('An idle goal awaiting review is required.', 'GOAL_INVALID_TRANSITION')
+    }
+    const job = new AbortController()
+    this.reviewJobs.set(agent, job)
+    try {
+      const offset = agent.session.seq
+      const accepted = await agentEvents(this.ctx, agent).waterfall(
+        'goal/review-retry', { goal, signal: job.signal }, () => Promise.resolve(false),
+      )
+      if (!accepted || job.signal.aborted || agent.session.seq !== offset || agent.status !== 'idle') {
+        throw new GoalError('The review was not confirmed. Inspect the goal or resume the remaining work.', 'GOAL_INVALID_TRANSITION')
+      }
+      return this.complete(agent, ref)
+    } finally {
+      this.reviewJobs.delete(agent)
+    }
   }
 
   /**

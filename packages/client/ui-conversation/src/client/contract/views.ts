@@ -13,6 +13,8 @@ export interface ViewTab { id: string; label: string }
  * `viewRequest` is persisted with the Conversation store.
  */
 export interface ConversationFocusMap {
+  /** A turn in the Chat navigation rail. */
+  'turn': { readonly turn: number }
   /** One tool call. */
   'tool-call': { readonly callId: string }
   /** One model request, addressed by its turn and the step that issued it. */

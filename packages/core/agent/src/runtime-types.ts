@@ -16,6 +16,10 @@ export type { AgentCancelCause } from '@deepseek-ai/dsh-session'
 import type { Agent, InboxTarget, ModelSelection } from './types.ts'
 export type { Agent } from './types.ts'
 
+/** Wrap one model attempt. The guard can cancel the request independently of the live turn. */
+export type ModelStreamGuard = (signal: AbortSignal,
+  open: (requestSignal: AbortSignal) => AsyncIterable<StreamChunk>) => AsyncIterable<StreamChunk>
+
 /** Unique identity of one active blocking pause on a live agent. */
 export type AgentPauseId = Branded<'AgentPauseId'>
 import type {} from '@deepseek-ai/dsh-system-prompt'
@@ -153,9 +157,9 @@ export type PreStepDecision =
  * Action returned by a listener that decides what follows one finished model-request attempt.
  * With `beforeResend`, the loop logs the discarded attempt, awaits the callback, and then
  * sends the request again; a rejection fails the turn. The callback does not run once the
- * turn is cancelled.
+ * turn is cancelled. A selection binds a fallback route for the current turn.
  */
-export type RequestFinishAction = { kind: 'retry'; beforeResend?: () => Promise<void> } | undefined
+export type RequestFinishAction = { kind: 'retry'; beforeResend?: () => Promise<void>; selection?: Readonly<ModelSelection> } | undefined
 
 /** One finished model-request attempt, as `agent/request-finish` listeners receive it. */
 export interface RequestFinishPayload {
@@ -401,6 +405,26 @@ declare module '@deepseek-ai/cordis' {
      */
     'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
     // ---- the machine's extension points ----
+    /**
+     * Choose a temporary route before capturing tools and assembling a step.
+     * @param payload.agent - the current agent.
+     * @param payload.selection - the user's choice or last effective route.
+     * @param payload.turn - the current turn.
+     * @param payload.step - the proposed step.
+     * @param payload.signal - cancellation of the live turn.
+     * @param payload.setStreamGuard - install a fresh guard on each attempt of this step.
+     * @param next - delegate to the next route listener.
+     * @returns the effective selection for this step.
+     * @mode waterfall
+     */
+    'agent/step-route'(this: Scoped<Agent>, payload: {
+      agent: Agent
+      selection: Readonly<ModelSelection>
+      turn: number
+      step: number
+      signal: AbortSignal
+      setStreamGuard?: (guard: ModelStreamGuard) => void
+    }, next: () => Promise<Readonly<ModelSelection>>): Promise<Readonly<ModelSelection>>
     /**
      * Reject a proposed step or replace the messages that enter it. Calling
      * `next()` preserves the current messages.

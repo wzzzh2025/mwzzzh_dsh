@@ -107,7 +107,7 @@ describe('@deepseek-ai/dsh-command-goal registration', () => {
       definitionId: '@deepseek-ai/dsh-command-goal',
       name: 'goal',
       description: 'Set or view the goal for a long-running task',
-      input: { hint: '[<objective>|clear|edit <objective>|pause|resume]', attachments: true },
+      input: { hint: '[<objective>|status|clear|edit <objective>|pause|resume|complete|retry]', attachments: true },
     })
     expect(test.ctx.commands.find(test.agent, 'goal')).toBeDefined()
 
@@ -121,7 +121,7 @@ describe('/goal human command', () => {
     const test = await harness()
     await expect(run(test)).resolves.toEqual({
       kind: 'success',
-      text: 'No goal is currently set.\nUsage: /goal [<objective>|clear|edit <objective>|pause|resume]',
+      text: 'No goal is currently set.\nUsage: /goal [<objective>|status|clear|edit <objective>|pause|resume|complete|retry]',
     })
     expect(domainEvents(test.session)).toEqual([])
   })
@@ -356,4 +356,17 @@ describe('/goal attachments', () => {
     expect(result.kind).toBe('error')
     expect(followup).not.toHaveBeenCalled()
   })
+})
+
+it('allows a human to close a legacy review hold without running a model', async () => {
+  const test = await harness()
+  try {
+    const goal = test.ctx.goals.create(test.agent, { objective: 'completed audit' })
+    test.ctx.goals.block(test.agent, ref(goal), { code: 'review-limit', message: 'review unavailable' })
+    expect((await run(test, ' status')).text).toContain('/goal retry')
+    expect((await run(test, ' complete')).kind).toBe('success')
+    expect(test.ctx.goals.get(test.agent)?.phase).toBe('complete')
+  } finally {
+    await test.ctx.fiber.dispose()
+  }
 })

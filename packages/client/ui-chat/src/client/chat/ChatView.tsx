@@ -65,6 +65,7 @@ const MOTION_TAIL_MS = 800
  * ordered business Node crosses the keyed renderer seat.
  */
 export function ChatView({
+  viewRequest, completeViewRequest,
   useSession, useChat, useConversation, renderSlot,
   sessionId, openFile, openExternalLink, resolveFilePath, useContextMenu,
   loadOlder, consumeOlder, loadThrough, loadImage, inspectCall, inspectRequest, chatScroll, forkAt,
@@ -241,6 +242,14 @@ export function ChatView({
     transcriptView,
   })
   const { listRef } = scroll
+  const navigateToTurn = scroll.navigateToTurn
+  useEffect(() => {
+    if (!scroll.initialized || viewRequest?.view !== 'chat' || viewRequest.focus.kind !== 'turn') return
+    const { turn } = viewRequest.focus
+    const item = railItems.find(entry => entry.turn === turn)
+    if (item !== undefined) navigateToTurn(item)
+    completeViewRequest()
+  }, [scroll.initialized, viewRequest, railItems, navigateToTurn, completeViewRequest])
   const focusTranscript = useCallback(() => { listRef.current?.focus({ preventScroll: true }) }, [listRef])
   const interactionSurfaceRef = useRef<HTMLDivElement>(null)
   const interactionIds = useInteractionIds(ids => ids)

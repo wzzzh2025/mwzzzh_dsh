@@ -441,14 +441,16 @@ type PreStepDecision =
 
 `agent/request-finish` runs after each model-request attempt finishes, whatever its finish reason, and before its turn closes. A failed attempt (`error` or `aborted`) is already logged as `assistant/attempt`; any other attempt is logged only after the listeners return. The payload describes the attempt: the request's call config, its `agent/assistant-stream` id, the usage the adapter reported, and when the loop sent the request and finished reading its stream. Listeners can repair durable state or await policy work while the turn's signal is still live. A listener returns `{ kind: 'retry' }` without calling `next()` to discard the attempt and send the step's request again, and calls `next()` for every finish reason it does not handle. With `beforeResend` on the action, the loop logs the discarded attempt, awaits the callback, and then sends the request again; Session changes that the resent request depends on, such as a compaction, go there when the attempt did not fail, and a rejection fails the turn. With the default `undefined`, a failure stays terminal and any other attempt becomes the step's assistant message. When the turn is cancelled while listeners run for an attempt that did not fail, the loop keeps its text and reasoning as an interrupted `assistant/message`; when a listener throws, the loop logs that attempt as `assistant/attempt` and the turn fails with the listener's error.
 
+A local listener can return `selection` to retry on a fallback model for this turn. The loop restores the original selection at turn end unless a newer choice is pending.
+
 ```ts type-equiv
 /**
  * Action returned by a listener that decides what follows one finished model-request attempt.
  * With `beforeResend`, the loop logs the discarded attempt, awaits the callback, and then
  * sends the request again; a rejection fails the turn. The callback does not run once the
- * turn is cancelled.
+ * turn is cancelled. A selection binds a fallback route for the current turn.
  */
-type RequestFinishAction = { kind: 'retry'; beforeResend?: () => Promise<void> } | undefined
+type RequestFinishAction = { kind: 'retry'; beforeResend?: () => Promise<void>; selection?: Readonly<ModelSelection> } | undefined
 ```
 
 ```ts type-equiv

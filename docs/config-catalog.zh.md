@@ -2321,6 +2321,33 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-experimental-worktree -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-failover-queue -->
+<a id="deepseek-aidsh-failover-queue"></a>
+
+## `@deepseek-ai/dsh-failover-queue`
+
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/preset/failover-queue/src/index.ts`](../packages/preset/failover-queue/src/index.ts)
+
+```ts config-catalog
+/** Plugin config: off by default, empty queue. */
+export interface Config {
+  /** Run failover. `false` (the default) leaves every request untouched. */
+  enabled: Volatile<boolean>
+  /** Fallback routes tried after the user's selected model fails. */
+  queue: Volatile<QueueEntry[]>
+}
+
+/** One fallback route. */
+export interface QueueEntry {
+  /** Registered provider route for the next attempt. */
+  provider: string
+  /** Model identifier accepted by that provider. */
+  model: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-failover-queue -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-feishu -->
 <a id="deepseek-aidsh-feishu"></a>
 
@@ -2481,6 +2508,25 @@ export interface Config {
 export type Config = LocalConfig
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-fs-sandbox -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-git-sidebar -->
+<a id="deepseek-aidsh-git-sidebar"></a>
+
+## `@deepseek-ai/dsh-git-sidebar`
+
+- `inject`: `webServer`
+- `source`: [`packages/preset/git-sidebar/src/index.ts`](../packages/preset/git-sidebar/src/index.ts)
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Route prefix. Omitted uses `/_git`. Must not start with `/api`. */
+  prefix?: string
+  /** Kill a git child after this many ms. */
+  timeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-git-sidebar -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-goal -->
 <a id="deepseek-aidsh-goal"></a>
@@ -3758,6 +3804,47 @@ export interface McpManagedServerEntry {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-mcp-manager -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-memory-protocol -->
+<a id="deepseek-aidsh-memory-protocol"></a>
+
+## `@deepseek-ai/dsh-memory-protocol`
+
+- `inject`: `systemPrompt` · `sessionProjections`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/preset/memory-protocol/src/index.ts`](../packages/preset/memory-protocol/src/index.ts)
+
+```ts config-catalog
+/** Configure goal reminders separately from the optional project memory text. */
+export interface Config {
+  /** Include goal instructions and session reminders. Turning this off suppresses both without changing native Goal state. */
+  goalAnchor: Volatile<boolean>
+  /** Prefer the full local skill even for short requests. Invalid or missing skill content uses the compact instructions. */
+  anchorFull: Volatile<boolean>
+  /** Use four steps per ordinary calibration round instead of ten. The progress checks keep their independent thresholds. */
+  anchorFrequent: Volatile<boolean>
+  /** Allow a compaction summary to trigger a reminder before the next completed step. Other triggers remain active. */
+  anchorRestore: Volatile<boolean>
+  /** Include an instruction to explore multiple paths before returning to the requested deliverable. */
+  anchorExplore: Volatile<boolean>
+  /**
+   * Contribute the protocol section. `false` drops it, leaving the workspace
+   * files untouched — the switch Settings uses to opt out.
+   */
+  enabled: Volatile<boolean>
+  /**
+   * Replacement protocol prose. Omitted uses {@link DEFAULT_PROTOCOL}; empty
+   * string behaves like `enabled: false` at render time.
+   */
+  text?: string
+  /**
+   * Override the section order. Omitted uses {@link MEMORY_PROTOCOL_ORDER}.
+   * Raise it to place the protocol after tool guidance instead of before it.
+   */
+  order?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-memory-protocol -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-message-feedback -->
 <a id="deepseek-aidsh-message-feedback"></a>
 
@@ -4979,6 +5066,27 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-filesystem -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-skill-manager -->
+<a id="deepseek-aidsh-skill-manager"></a>
+
+## `@deepseek-ai/dsh-skill-manager`
+
+- `inject`: `webServer`
+- `source`: [`packages/preset/skill-manager/src/index.ts`](../packages/preset/skill-manager/src/index.ts)
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Route prefix. Omitted uses `/_skill-manager`. Must not start with `/api`. */
+  prefix?: string
+  /** Fixed project root; omitted resolves per request from `?cwd=`. */
+  projectRoot?: string
+  /** Uncompressed ceiling for zip import, in bytes. */
+  maxImportBytes?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-manager -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-skill-office -->
 <a id="deepseek-aidsh-skill-office"></a>
@@ -6815,8 +6923,10 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-chat` | — | [`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-code-viewer` | — | [`packages/client/ui-code-viewer/src/index.ts`](../packages/client/ui-code-viewer/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-commands` | — | [`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-composer-context` | — | [`packages/client/ui-composer-context/src/index.ts`](../packages/client/ui-composer-context/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-connector-account` | — | [`packages/client/ui-connector-account/src/index.ts`](../packages/client/ui-connector-account/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-connectors` | — | [`packages/experimental/client-ui-connectors/src/index.ts`](../packages/experimental/client-ui-connectors/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-context-dashboard` | — | [`packages/client/ui-context-dashboard/src/index.ts`](../packages/client/ui-context-dashboard/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-conversation` | — | [`packages/client/ui-conversation/src/index.ts`](../packages/client/ui-conversation/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-cordis` | — | [`packages/extensions/ui-cordis/src/index.ts`](../packages/extensions/ui-cordis/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-creation-recommendations` | — | [`packages/client/ui-creation-recommendations/src/index.ts`](../packages/client/ui-creation-recommendations/src/index.ts) |
@@ -6826,6 +6936,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-directory-picker-native` | — | [`packages/client/ui-directory-picker-native/src/index.ts`](../packages/client/ui-directory-picker-native/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-dockkit` | — | [`packages/client/ui-dockkit/src/index.js`](../packages/client/ui-dockkit/src/index.js) |
 | `@deepseek-ai/dsh-client-ui-entry-customization` | — | [`packages/client/ui-entry-customization/src/index.ts`](../packages/client/ui-entry-customization/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-failover-queue` | — | [`packages/client/ui-failover-queue/src/index.ts`](../packages/client/ui-failover-queue/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-actions` | — | [`packages/client/ui-file-actions/src/index.ts`](../packages/client/ui-file-actions/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-file-drag` | — | [`packages/client/ui-file-drag/src/index.ts`](../packages/client/ui-file-drag/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-goal` | — | [`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts) |
@@ -6833,6 +6944,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-input-trigger` | — | [`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-jobs` | — | [`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-layout` | — | [`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-memory-protocol` | — | [`packages/client/ui-memory-protocol/src/index.ts`](../packages/client/ui-memory-protocol/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-message-feedback` | — | [`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-model-selection` | — | [`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-open-in-app` | — | [`packages/client/ui-open-in-app/src/index.ts`](../packages/client/ui-open-in-app/src/index.ts) |
@@ -6851,6 +6963,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-session` | — | [`packages/client/ui-session/src/index.ts`](../packages/client/ui-session/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-session-panel` | — | [`packages/client/ui-session-panel/src/index.ts`](../packages/client/ui-session-panel/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-session-timeline` | — | [`packages/client/ui-session-timeline/src/index.ts`](../packages/client/ui-session-timeline/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
@@ -6862,10 +6975,12 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-sidebar` | — | [`packages/client/ui-sidebar/src/index.ts`](../packages/client/ui-sidebar/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sidebar-browser` | — | [`packages/client/ui-sidebar-browser/src/index.ts`](../packages/client/ui-sidebar-browser/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sidebar-files` | — | [`packages/client/ui-sidebar-files/src/index.ts`](../packages/client/ui-sidebar-files/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-sidebar-git` | — | [`packages/client/ui-sidebar-git/src/index.ts`](../packages/client/ui-sidebar-git/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sidebar-right` | — | [`packages/client/ui-sidebar-right/src/index.ts`](../packages/client/ui-sidebar-right/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sidebar-terminal` | — | [`packages/client/ui-sidebar-terminal/src/index.ts`](../packages/client/ui-sidebar-terminal/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-sidechat` | `sessions` · `sessionProjections` · `sessionController` · `sessionQuery` · `workspaceRegistry` · `systemPrompt` | [`packages/experimental/client-ui-sidechat/src/index.ts`](../packages/experimental/client-ui-sidechat/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-skill` | — | [`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-skill-manager` | — | [`packages/client/ui-skill-manager/src/index.ts`](../packages/client/ui-skill-manager/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-slot-inspector` | — | [`packages/experimental/client-ui-slot-inspector/src/index.ts`](../packages/experimental/client-ui-slot-inspector/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-slots` | — | [`packages/client/ui-slots/src/index.js`](../packages/client/ui-slots/src/index.js) |
 | `@deepseek-ai/dsh-client-ui-subagent` | — | [`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts) |

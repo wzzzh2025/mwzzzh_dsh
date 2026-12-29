@@ -99,6 +99,8 @@ export function repositoryGitDirty(root: string): boolean | undefined {
 
   const status = spawnSync('git', ['status', '--porcelain=v1', '--untracked-files=normal'], {
     cwd: root,
+    // A pending release merge can list the entire workspace.
+    maxBuffer: 16 * 1024 * 1024,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   })

@@ -2,6 +2,12 @@
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
+  'phase.review': '待验收',
+  'action.complete': '标记为已完成',
+  'action.confirm': '确认完成',
+  'action.retry': '仅重试验收',
+  'action.back': '取消确认',
+  'action.failed': '未收到操作结果，请先核对目标状态。',
   'phase.active': '进行中的目标',
   'phase.active.disarmed': '待继续的目标',
   'phase.paused': '已暂停的目标',
@@ -21,6 +27,12 @@ export type GoalKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
+  'phase.review': 'Awaiting review',
+  'action.complete': 'Mark goal complete',
+  'action.confirm': 'Confirm completion',
+  'action.retry': 'Retry review only',
+  'action.back': 'Cancel confirmation',
+  'action.failed': 'No response. Check goal status before retrying.',
   'phase.active': 'Ongoing Goal',
   'phase.active.disarmed': 'Inactive Goal',
   'phase.paused': 'Paused Goal',
@@ -37,6 +49,12 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
+  'phase.review': '確認待ち',
+  'action.complete': '目標を完了にする',
+  'action.confirm': '完了を確定',
+  'action.retry': '再審査のみ',
+  'action.back': '戻る',
+  'action.failed': '応答がありません。目標の状態を確認してください。',
   'phase.active': '進行中の目標',
   'phase.active.disarmed': '非アクティブな目標',
   'phase.paused': '一時停止中の目標',
@@ -53,6 +71,12 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
+  'phase.review': 'En revisión',
+  'action.complete': 'Marcar como completado',
+  'action.confirm': 'Confirmar',
+  'action.retry': 'Reintentar revisión',
+  'action.back': 'Volver',
+  'action.failed': 'Sin respuesta. Comprueba el estado del objetivo.',
   'phase.active': 'Meta en curso',
   'phase.active.disarmed': 'Meta inactiva',
   'phase.paused': 'Objetivo en pausa',
@@ -69,6 +93,12 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
+  'phase.review': 'En attente de validation',
+  'action.complete': 'Marquer comme terminé',
+  'action.confirm': 'Confirmer',
+  'action.retry': 'Relancer la vérification',
+  'action.back': 'Retour',
+  'action.failed': 'Aucune réponse. Vérifiez l’état de l’objectif.',
   'phase.active': 'Objectif continu',
   'phase.active.disarmed': 'Objectif inactif',
   'phase.paused': 'Objectif suspendu',
@@ -85,6 +115,12 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
+  'phase.review': 'Prüfung ausstehend',
+  'action.complete': 'Ziel abschließen',
+  'action.confirm': 'Bestätigen',
+  'action.retry': 'Erneut prüfen',
+  'action.back': 'Zurück',
+  'action.failed': 'Keine Antwort. Zielstatus überprüfen.',
   'phase.active': 'Fortlaufendes Ziel',
   'phase.active.disarmed': 'Inaktives Ziel',
   'phase.paused': 'Pausiertes Ziel',
@@ -101,6 +137,12 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  'phase.review': 'Ожидает проверки',
+  'action.complete': 'Завершить цель',
+  'action.confirm': 'Подтвердить',
+  'action.retry': 'Повторить проверку',
+  'action.back': 'Назад',
+  'action.failed': 'Нет ответа. Проверьте состояние цели.',
   'phase.active': 'Текущая цель',
   'phase.active.disarmed': 'Неактивная цель',
   'phase.paused': 'Приостановленная цель',
@@ -117,6 +159,12 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
+  'phase.review': 'Aguardando revisão',
+  'action.complete': 'Concluir objetivo',
+  'action.confirm': 'Confirmar',
+  'action.retry': 'Repetir revisão',
+  'action.back': 'Voltar',
+  'action.failed': 'Sem resposta. Verifique o estado do objetivo.',
   'phase.active': 'Meta contínua',
   'phase.active.disarmed': 'Meta inativa',
   'phase.paused': 'Meta pausada',

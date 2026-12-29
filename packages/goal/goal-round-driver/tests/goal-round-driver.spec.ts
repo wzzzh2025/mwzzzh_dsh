@@ -376,6 +376,16 @@ describe('same-session goal driving', () => {
     expect(test.adapter.requests).toHaveLength(1)
   })
 
+  it.each(['clear', 'complete'] as const)('stops an admitted autonomous round on a human %s', async (action) => {
+    const test = await harness(['hang'])
+    const current = test.ctx.goals.create(test.agent, { objective: 'stop current goal' })
+    await waitForRequests(test.adapter, 1)
+    test.ctx.goals[action](test.agent, { id: current.id, revision: current.revision })
+    await test.agent.whenIdle()
+    expect(test.ctx.goals.get(test.agent)?.phase).toBe(action === 'clear' ? undefined : 'complete')
+    expect(test.adapter.requests).toHaveLength(1)
+  })
+
   it('keeps a resumed goal running when the pause-turn has not yet converged', async () => {
     const test = await harness(['hang', textResponse('resumed round')])
     test.ctx.goals.create(test.agent, { objective: 'pause then resume', maxGoalRounds: 2 })

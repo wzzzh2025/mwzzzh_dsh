@@ -104,6 +104,12 @@ export type GoalErrorCode =
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
+    /** Run only the verifier for a user-requested retry in this agent's preset.
+     * @mode waterfall
+     */
+    'goal/review-retry'(this: import('@deepseek-ai/dsh-scope').Scoped<Agent>,
+      payload: { agent: Agent; goal: GoalView; signal: AbortSignal }, next: () => Promise<boolean>): Promise<boolean>
+
     /**
      * Goal mutation accepted by one live agent. The matching `goal/change`
      * session event has already committed. Listener failures are contained.

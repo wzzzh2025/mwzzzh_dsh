@@ -70,7 +70,7 @@ export const zh: Record<RemoteConnectionLocaleKey, string> = {
   'unreachable-host': [
     '当前地址无法用于跨设备登录。请用另一台设备能访问的地址重新启动服务。',
     '两台设备在同一局域网时，可用局域网 IP。',
-    '通过 VPN 或公网访问时，可用已开通访问的 VPN 地址或公网 IP。',
+    '外出使用手机流量时，请先让两台设备连接同一个私人 VPN。使用本机的“启动DSH-远程访问.bat”可通过 Tailscale 访问。',
   ].join('\n'),
   'untrusted-host': '请先将此访问地址加入 Host 的可信主机配置，才能使用下方的登录方式',
   loadFailed: '无法加载远程连接设置，请重试',

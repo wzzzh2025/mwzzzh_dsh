@@ -18,6 +18,8 @@ import { sectionAdmissionsDefinition } from './projection.ts'
 import type { RenderedSection } from './admission.ts'
 import type { SectionAdmissions } from './projection.ts'
 
+export { profilePolicy } from './profile-policy.ts'
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     systemPrompt: SystemPrompt
